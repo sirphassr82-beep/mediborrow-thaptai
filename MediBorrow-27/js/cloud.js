@@ -1,8 +1,4 @@
 // ระบบซิงค์ข้อมูลข้ามเครื่องแบบเรียลไทม์ (Firebase Realtime Database REST + EventSource)
-// วิธีเปิดใช้งานถาวรสำหรับทุกเครื่อง (รวมถึงเครื่องคุณครู):
-// 1. สร้าง Firebase Project ฟรี -> Realtime Database -> เลือกโหมด Test Mode
-// 2. คัดลอก URL เช่น https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app
-// 3. นำมาวางแทนค่า '' ในตัวแปร DEFAULT_CLOUD_DB_URL ด้านล่าง แล้วอัปโหลดขึ้น GitHub
 const DEFAULT_CLOUD_DB_URL = 'https://mediborrow-thaptai-default-rtdb.asia-southeast1.firebasedatabase.app';
 const CLOUD_URL_STORAGE_KEY = 'thaptai_cloud_db_url_v1';
 const CLOUD_ROOT_PATH = 'mediborrow_v13';
@@ -11,8 +7,11 @@ let cloudEventSource = null;
 let cloudFallbackTimer = null;
 let cloudPushTimer = null;
 let isApplyingCloudSnapshot = false;
-let lastCloudPushTimestamp = 0;
 let cloudStatusState = 'local'; // 'local' | 'connecting' | 'connected' | 'error'
+
+let lastCloudUsersJson = '';
+let lastCloudEquipmentsJson = '';
+let lastCloudRequestsJson = '';
 
 function normalizeCloudDbUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== 'string') return '';
@@ -24,11 +23,14 @@ function normalizeCloudDbUrl(rawUrl) {
     return url;
 }
 
+function isValidFirebaseDbUrl(url) {
+    return /^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url);
+}
+
 function getCloudDbUrl() {
     const fromDefault = normalizeCloudDbUrl(DEFAULT_CLOUD_DB_URL);
-    if (fromDefault) return fromDefault;
+    if (fromDefault && isValidFirebaseDbUrl(fromDefault)) return fromDefault;
     try {
-        // รองรับการแชร์ลิงก์พร้อม ?db=https://... เพื่อส่งให้เครื่องอื่นเปิดซิงค์ได้ทันที
         const params = new URLSearchParams(window.location.search);
         const paramDb = normalizeCloudDbUrl(params.get('db') || '');
         if (paramDb && isValidFirebaseDbUrl(paramDb)) {
@@ -39,10 +41,6 @@ function getCloudDbUrl() {
     } catch (_) {
         return '';
     }
-}
-
-function isValidFirebaseDbUrl(url) {
-    return /^https:\/\/[a-z0-9-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url);
 }
 
 function isCloudSyncEnabled() {
@@ -79,7 +77,13 @@ function updateCloudStatusBadge(state, detail = '') {
     });
 }
 
-function applyCloudSnapshot(snapshot, notifyChanges = true) {
+function recordCloudBaseline() {
+    lastCloudUsersJson = JSON.stringify(users);
+    lastCloudEquipmentsJson = JSON.stringify(equipments);
+    lastCloudRequestsJson = JSON.stringify(requests);
+}
+
+function applyCloudSnapshot(snapshot, notifyChanges = true, isFullSnapshot = false) {
     if (!snapshot || typeof snapshot !== 'object') return;
 
     const prevRequests = Array.isArray(requests) ? requests.slice() : [];
@@ -89,7 +93,8 @@ function applyCloudSnapshot(snapshot, notifyChanges = true) {
         let changed = false;
 
         if (Array.isArray(snapshot.users) && snapshot.users.length > 0) {
-            if (JSON.stringify(users) !== JSON.stringify(snapshot.users)) {
+            const incomingUsersJson = JSON.stringify(snapshot.users);
+            if (JSON.stringify(users) !== incomingUsersJson) {
                 users = snapshot.users;
                 changed = true;
                 if (currentUser) {
@@ -97,20 +102,31 @@ function applyCloudSnapshot(snapshot, notifyChanges = true) {
                     if (updatedCur) currentUser = updatedCur;
                 }
             }
+            lastCloudUsersJson = incomingUsersJson;
         }
 
         if (Array.isArray(snapshot.equipments) && snapshot.equipments.length > 0) {
-            if (JSON.stringify(equipments) !== JSON.stringify(snapshot.equipments)) {
+            const incomingEquipJson = JSON.stringify(snapshot.equipments);
+            if (JSON.stringify(equipments) !== incomingEquipJson) {
                 equipments = snapshot.equipments;
                 changed = true;
             }
+            lastCloudEquipmentsJson = incomingEquipJson;
         }
 
         if (Array.isArray(snapshot.requests)) {
-            if (JSON.stringify(requests) !== JSON.stringify(snapshot.requests)) {
+            const incomingReqJson = JSON.stringify(snapshot.requests);
+            if (JSON.stringify(requests) !== incomingReqJson) {
                 requests = snapshot.requests;
                 changed = true;
             }
+            lastCloudRequestsJson = incomingReqJson;
+        } else if (isFullSnapshot && snapshot.users) {
+            if (requests.length > 0) {
+                requests = [];
+                changed = true;
+            }
+            lastCloudRequestsJson = '[]';
         }
 
         if (changed) {
@@ -174,18 +190,17 @@ async function fetchCloudSnapshot(silent = false) {
     if (!isValidFirebaseDbUrl(dbUrl)) return null;
 
     try {
-        const res = await fetch(`${dbUrl}/${CLOUD_ROOT_PATH}.json`);
+        const res = await fetch(`${dbUrl}/${CLOUD_ROOT_PATH}.json`, { cache: 'no-store' });
         if (!res.ok) {
             throw new Error(`HTTP ${res.status}`);
         }
         const data = await res.json();
         updateCloudStatusBadge('connected');
         if (!data) {
-            // ถ้าฐานข้อมูลคลาวด์ยังว่างเปล่า ให้ส่งข้อมูลเริ่มต้นขึ้นไปทันที
-            await pushAllDataToCloud();
+            await pushAllDataToCloud(true);
             return null;
         }
-        applyCloudSnapshot(data, !silent);
+        applyCloudSnapshot(data, !silent, true);
         return data;
     } catch (err) {
         updateCloudStatusBadge('error', err.message);
@@ -193,25 +208,43 @@ async function fetchCloudSnapshot(silent = false) {
     }
 }
 
-async function pushAllDataToCloud() {
+async function pushAllDataToCloud(forceAll = false) {
     if (isApplyingCloudSnapshot) return;
     const dbUrl = getCloudDbUrl();
     if (!isValidFirebaseDbUrl(dbUrl)) return;
 
-    lastCloudPushTimestamp = Date.now();
+    const usersJson = JSON.stringify(users);
+    const equipsJson = JSON.stringify(equipments);
+    const reqsJson = JSON.stringify(requests);
+
+    const patchBody = { updatedAt: Date.now() };
+    let hasChanges = forceAll;
+
+    if (forceAll || usersJson !== lastCloudUsersJson) {
+        patchBody.users = users;
+        hasChanges = true;
+    }
+    if (forceAll || equipsJson !== lastCloudEquipmentsJson) {
+        patchBody.equipments = equipments;
+        hasChanges = true;
+    }
+    if (forceAll || reqsJson !== lastCloudRequestsJson) {
+        patchBody.requests = requests;
+        hasChanges = true;
+    }
+
+    if (!hasChanges) return;
+
     try {
-        const payload = {
-            users,
-            equipments,
-            requests,
-            updatedAt: lastCloudPushTimestamp
-        };
         const res = await fetch(`${dbUrl}/${CLOUD_ROOT_PATH}.json`, {
-            method: 'PUT',
+            method: forceAll ? 'PUT' : 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(patchBody)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        lastCloudUsersJson = usersJson;
+        lastCloudEquipmentsJson = equipsJson;
+        lastCloudRequestsJson = reqsJson;
         updateCloudStatusBadge('connected');
     } catch (err) {
         updateCloudStatusBadge('error', err.message);
@@ -222,7 +255,7 @@ function scheduleCloudPush() {
     if (isApplyingCloudSnapshot || !isCloudSyncEnabled()) return;
     if (cloudPushTimer) clearTimeout(cloudPushTimer);
     cloudPushTimer = setTimeout(() => {
-        pushAllDataToCloud();
+        pushAllDataToCloud(false);
     }, 150);
 }
 
@@ -260,23 +293,32 @@ async function startCloudSync() {
                     const msg = JSON.parse(event.data);
                     updateCloudStatusBadge('connected');
                     if (msg.path === '/' && msg.data) {
-                        applyCloudSnapshot(msg.data, true);
-                    } else if (msg.path === '/requests' && Array.isArray(msg.data)) {
-                        applyCloudSnapshot({ requests: msg.data }, true);
+                        applyCloudSnapshot(msg.data, true, true);
+                    } else if (msg.path === '/requests') {
+                        applyCloudSnapshot({ requests: Array.isArray(msg.data) ? msg.data : [] }, true, false);
                     } else if (msg.path === '/equipments' && Array.isArray(msg.data)) {
-                        applyCloudSnapshot({ equipments: msg.data }, true);
+                        applyCloudSnapshot({ equipments: msg.data }, true, false);
                     } else if (msg.path === '/users' && Array.isArray(msg.data)) {
-                        applyCloudSnapshot({ users: msg.data }, true);
+                        applyCloudSnapshot({ users: msg.data }, true, false);
                     }
                 } catch (_) {
                     // ignore malformed SSE event
                 }
             });
-            cloudEventSource.addEventListener('patch', () => {
-                fetchCloudSnapshot(false);
+            cloudEventSource.addEventListener('patch', (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    updateCloudStatusBadge('connected');
+                    if (msg.path === '/' && msg.data && typeof msg.data === 'object') {
+                        applyCloudSnapshot(msg.data, true, false);
+                    } else {
+                        fetchCloudSnapshot(false);
+                    }
+                } catch (_) {
+                    fetchCloudSnapshot(false);
+                }
             });
             cloudEventSource.onerror = () => {
-                // EventSource จะ reconnect เองอัตโนมัติ แต่ตั้ง timer สำรองไว้ด้วย
                 if (cloudStatusState !== 'error') {
                     updateCloudStatusBadge('connecting');
                 }
@@ -286,12 +328,11 @@ async function startCloudSync() {
         }
     }
 
-    // ตัวดึงซ้ำสำรองทุก 5 วินาที เผื่อเบราว์เซอร์มือถือพัก SSE
     cloudFallbackTimer = setInterval(() => {
         if (document.visibilityState === 'visible') {
             fetchCloudSnapshot(false);
         }
-    }, 5000);
+    }, 4000);
 }
 
 function openCloudSyncModal() {
@@ -301,38 +342,31 @@ function openCloudSyncModal() {
         : '';
 
     Swal.fire({
-        title: '☁️ ตั้งค่าซิงค์ข้อมูลข้ามเครื่อง (เรียลไทม์)',
+        title: '☁️ ซิงค์ข้อมูลข้ามเครื่อง (เรียลไทม์)',
         html: `
             <div class="text-left text-xs sm:text-sm text-slate-600 space-y-3">
-                <p>เชื่อมต่อฐานข้อมูล <b>Firebase Realtime Database</b> ฟรี เพื่อให้เปิด <b>2 เครื่องพร้อมกัน</b> (เครื่องคนไข้ + เครื่องเจ้าหน้าที่) แล้วข้อมูลและแจ้งเตือนเด้งตรงกันทันที</p>
-                <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs space-y-1 text-teal-900">
-                    <div class="font-bold">วิธีรับ URL ฟรีใน 2 นาที:</div>
-                    <div>1. เข้า <a href="https://console.firebase.google.com/" target="_blank" class="underline font-semibold text-teal-700">console.firebase.google.com</a> กดสร้างโปรเจกต์</div>
-                    <div>2. เมนูซ้ายเลือก <b>Build &gt; Realtime Database &gt; Create Database</b></div>
-                    <div>3. เลือกโซน (Singapore) แล้วเลือก <b>Start in test mode</b></div>
-                    <div>4. ก๊อปปี้ลิงก์ Database URL (ลงท้ายด้วย <code>.firebasedatabase.app</code>) มาวางด้านล่าง</div>
-                </div>
+                <p>เชื่อมต่อฐานข้อมูล <b>Firebase Realtime Database</b> เพื่อให้เปิด <b>2 เครื่องพร้อมกัน</b> (เครื่องคนไข้ + เครื่องเจ้าหน้าที่) แล้วข้อมูลและแจ้งเตือนเด้งตรงกันทันที</p>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Firebase Realtime Database URL</label>
                     <input id="swalCloudDbInput" type="url" value="${escapeHTML(currentUrl)}" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500 font-mono">
                 </div>
                 ${shareUrl ? `
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
-                    <div class="text-[11px] font-semibold text-slate-700">🔗 ลิงก์พร้อมซิงค์สำหรับส่งให้อีกเครื่อง / คุณครู:</div>
-                    <input id="swalShareCloudLink" type="text" readonly value="${escapeHTML(shareUrl)}" class="w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-slate-200 bg-white font-mono text-slate-700">
+                    <div class="text-[11px] font-semibold text-slate-700">🔗 ลิงก์สำหรับส่งให้อีกเครื่อง / คุณครู:</div>
+                    <input id="swalShareCloudLink" type="text" readonly value="${escapeHTML(window.location.origin + window.location.pathname)}" class="w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-slate-200 bg-white font-mono text-slate-700">
                     <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('swalShareCloudLink').value); this.innerText='✅ ก๊อปปี้ลิงก์แล้ว!';" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-lg font-medium">
-                        คัดลอกลิงก์ซิงค์ข้ามเครื่อง
+                        คัดลอกลิงก์เว็บไซต์
                     </button>
                 </div>` : ''}
             </div>
         `,
-        showDenyButton: Boolean(currentUrl),
+        showDenyButton: Boolean(currentUrl && !DEFAULT_CLOUD_DB_URL),
         showCancelButton: true,
         confirmButtonColor: '#0d9488',
         denyButtonColor: '#ef4444',
-        confirmButtonText: 'บันทึกและเชื่อมต่อ',
+        confirmButtonText: 'เชื่อมต่อ / รีซิงค์ทันที',
         denyButtonText: 'ปิดการซิงค์',
-        cancelButtonText: 'ยกเลิก',
+        cancelButtonText: 'ปิดหน้าต่าง',
         preConfirm: () => {
             const val = normalizeCloudDbUrl(document.getElementById('swalCloudDbInput').value);
             if (!isValidFirebaseDbUrl(val)) {
@@ -347,12 +381,7 @@ function openCloudSyncModal() {
             Swal.fire({ title: 'กำลังเชื่อมต่อฐานข้อมูลคลาวด์...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             await startCloudSync();
             if (cloudStatusState === 'connected') {
-                const shareWithParam = `${window.location.origin}${window.location.pathname}?db=${encodeURIComponent(res.value)}`;
-                Swal.fire({
-                    title: 'เชื่อมต่อซิงค์ข้ามเครื่องสำเร็จ! ☁️',
-                    html: `<p class="text-xs text-slate-600 mb-2">ส่งลิงก์ด้านล่างนี้ให้อีกเครื่องหรือคุณครูเพื่อใช้งานฐานข้อมูลเดียวกันได้ทันที:</p><input type="text" readonly value="${escapeHTML(shareWithParam)}" onclick="this.select()" class="w-full px-2.5 py-1.5 text-[11px] rounded-lg border bg-slate-50 font-mono">`,
-                    icon: 'success'
-                });
+                Swal.fire('เชื่อมต่อซิงค์ข้ามเครื่องสำเร็จ! ☁️', 'ตอนนี้ข้อมูลซิงค์แบบเรียลไทม์ทุกเครื่องแล้วครับ', 'success');
             } else {
                 Swal.fire('เชื่อมต่อไม่สำเร็จ', 'กรุณาตรวจสอบว่าเปิด Realtime Database ในโหมด Test Mode (หรือตั้ง Rules ให้อ่าน/เขียนได้) แล้วลองอีกครั้ง', 'error');
             }
