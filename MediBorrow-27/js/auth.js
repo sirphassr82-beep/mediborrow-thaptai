@@ -1,0 +1,270 @@
+// ระบบเข้าสู่ระบบ สมัครสมาชิก และจัดการข้อมูลส่วนตัว / รหัสผ่าน
+function switchAuthTab(tab) {
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+
+    if (tab === 'login') {
+        loginForm.classList.remove('hidden');
+        registerForm.classList.add('hidden');
+        tabLogin.className = "w-1/2 py-3.5 text-center font-semibold text-teal-700 border-b-2 border-teal-600 bg-teal-50/70 transition";
+        tabRegister.className = "w-1/2 py-3.5 text-center font-semibold text-slate-500 hover:text-teal-600 transition";
+    } else {
+        loginForm.classList.add('hidden');
+        registerForm.classList.remove('hidden');
+        tabRegister.className = "w-1/2 py-3.5 text-center font-semibold text-teal-700 border-b-2 border-teal-600 bg-teal-50/70 transition";
+        tabLogin.className = "w-1/2 py-3.5 text-center font-semibold text-slate-500 hover:text-teal-600 transition";
+    }
+}
+
+function togglePasswordVisibility(inputId, btnEl) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        if (btnEl) btnEl.innerText = '🙈';
+    } else {
+        input.type = 'password';
+        if (btnEl) btnEl.innerText = '👁️';
+    }
+}
+
+function autoSelectLoginRole() {
+    const username = document.getElementById('loginUsername').value.trim();
+    if (!username) return;
+    const matched = users.find(u => u.username === username);
+    if (matched) {
+        const radio = document.querySelector(`input[name="loginRole"][value="${matched.role}"]`);
+        if (radio) radio.checked = true;
+    }
+}
+
+function quickFill(role) {
+    document.querySelector(`input[name="loginRole"][value="${role}"]`).checked = true;
+    if (role === 'citizen') {
+        document.getElementById('loginUsername').value = '0812345678';
+        document.getElementById('loginPassword').value = '123';
+    } else {
+        document.getElementById('loginUsername').value = 'ศิรภัสสร.55';
+        document.getElementById('loginPassword').value = '123';
+    }
+}
+
+function handleRegister(e) {
+    e.preventDefault();
+    const fullname = document.getElementById('regFullname').value.trim();
+    const idCard = document.getElementById('regIdCard').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    const houseNo = document.getElementById('regHouseNo').value.trim();
+    const village = document.getElementById('regVillage').value.trim();
+    const rawSubdistrict = document.getElementById('regSubdistrict').value.trim();
+    const subdistrict = rawSubdistrict.replace(/^(ตำบล|ต\.)\s*/g, '');
+    const password = document.getElementById('regPassword').value;
+
+    if (!fullname) {
+        Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณากรอกชื่อ - นามสกุล ผู้ป่วย หรือ ญาติผู้ดูแล', 'warning');
+        return;
+    }
+
+    if (!/^\d{13}$/.test(idCard)) {
+        Swal.fire(
+            'เลขประจำตัวประชาชนไม่ถูกต้อง',
+            `กรุณากรอกเลขประจำตัวประชาชนเป็นตัวเลขให้ครบ 13 หลักเท่านั้น (ขณะนี้กรอกมา ${idCard.length} หลัก)`,
+            'error'
+        );
+        return;
+    }
+
+    if (!/^\d{10}$/.test(phone)) {
+        Swal.fire(
+            'เบอร์โทรศัพท์ไม่ถูกต้อง',
+            `กรุณากรอกเบอร์โทรศัพท์ติดต่อเป็นตัวเลขให้ครบ 10 หลักเท่านั้น (ขณะนี้กรอกมา ${phone.length} หลัก)`,
+            'error'
+        );
+        return;
+    }
+
+    if (!houseNo || !village) {
+        Swal.fire('กรอกที่อยู่ไม่ครบ', 'กรุณากรอกบ้านเลขที่ และ หมู่บ้าน / หมู่ที่ ให้ครบถ้วน', 'warning');
+        return;
+    }
+
+    if (!ALLOWED_SUBDISTRICTS.includes(subdistrict)) {
+        Swal.fire(
+            'ไม่ได้อยู่ในอำเภอหัวหิน',
+            `ตำบล "${rawSubdistrict || '-'}" ไม่ได้อยู่ในเขตอำเภอหัวหิน จังหวัดประจวบคีรีขันธ์\n\nกรุณาเลือกหรือกรอกเฉพาะ: หัวหิน, ห้วยสัตว์ใหญ่, หนองแก, ทับใต้, หินเหล็กไฟ, หนองพลับ หรือ บึงนคร เท่านั้น`,
+            'error'
+        );
+        return;
+    }
+
+    if (password.length < 6) {
+        Swal.fire(
+            'รหัสผ่านสั้นเกินไป',
+            `กรุณากำหนดรหัสผ่านอย่างน้อย 6 ตัวอักษร (ขณะนี้กรอกมา ${password.length} ตัวอักษร)`,
+            'error'
+        );
+        return;
+    }
+
+    if (users.some(u => u.username === phone)) {
+        Swal.fire('ไม่สามารถสมัครได้', 'เบอร์โทรศัพท์นี้ถูกลงทะเบียนในระบบแล้ว กรุณาเข้าสู่ระบบ', 'error');
+        return;
+    }
+
+    const fullAddress = `บ้านเลขที่ ${houseNo} ${village} ต.${subdistrict} อ.หัวหิน จ.ประจวบคีรีขันธ์`;
+
+    const newUser = {
+        username: phone,
+        password,
+        fullname,
+        idCard,
+        address: fullAddress,
+        role: 'citizen'
+    };
+    users.push(newUser);
+    saveData();
+
+    Swal.fire({
+        title: 'สมัครสมาชิกสำเร็จ!',
+        html: `ยินดีต้อนรับคุณ <b>${escapeHTML(fullname)}</b><br><span class="text-xs text-slate-500">${escapeHTML(fullAddress)}</span>`,
+        icon: 'success'
+    });
+
+    document.getElementById('registerForm').reset();
+    switchAuthTab('login');
+    document.getElementById('loginUsername').value = phone;
+    document.getElementById('loginPassword').value = password;
+}
+
+function handleLogin(e) {
+    e.preventDefault();
+    const role = document.querySelector('input[name="loginRole"]:checked').value;
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    const foundUser = users.find(u => u.username === username && u.password === password && u.role === role);
+
+    if (!foundUser) {
+        Swal.fire('เข้าสู่ระบบไม่สำเร็จ', 'ชื่อผู้ใช้ รหัสผ่าน หรือประเภทผู้ใช้งานไม่ถูกต้อง', 'error');
+        return;
+    }
+
+    currentUser = foundUser;
+    saveData();
+    initApp();
+}
+
+function logout() {
+    currentUser = null;
+    saveData();
+    initApp();
+}
+
+// ==================== แก้ไขโปรไฟล์และเปลี่ยนรหัสผ่าน ====================
+function openProfileModal() {
+    if (!currentUser) return;
+    document.getElementById('profileFullname').value = currentUser.fullname || '';
+    document.getElementById('profileUsername').value = currentUser.username || '';
+    document.getElementById('profileIdCard').value = currentUser.idCard || '';
+    document.getElementById('profileAddress').value = currentUser.address || '';
+    document.getElementById('profilePosition').value = currentUser.position || '';
+    document.getElementById('profilePhone').value = currentUser.phone || currentUser.username || '';
+
+    const isStaff = currentUser.role === 'staff';
+    document.getElementById('profileStaffFields').classList.toggle('hidden', !isStaff);
+    document.getElementById('profileCitizenFields').classList.toggle('hidden', isStaff);
+
+    document.getElementById('profileCurrentPassword').value = '';
+    document.getElementById('profileNewPassword').value = '';
+    document.getElementById('profileConfirmPassword').value = '';
+
+    const modal = document.getElementById('profileModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeProfileModal() {
+    document.getElementById('profileModal').classList.add('hidden');
+    document.getElementById('profileModal').classList.remove('flex');
+}
+
+function handleSaveProfile(e) {
+    e.preventDefault();
+    if (!currentUser) return;
+
+    const fullname = document.getElementById('profileFullname').value.trim();
+    const idCard = document.getElementById('profileIdCard').value.trim();
+    const address = document.getElementById('profileAddress').value.trim();
+    const position = document.getElementById('profilePosition').value.trim();
+    const phone = document.getElementById('profilePhone').value.trim();
+
+    const curPwd = document.getElementById('profileCurrentPassword').value;
+    const newPwd = document.getElementById('profileNewPassword').value;
+    const confirmPwd = document.getElementById('profileConfirmPassword').value;
+
+    if (!fullname) {
+        Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณากรอกชื่อ - นามสกุล', 'warning');
+        return;
+    }
+
+    if (currentUser.role === 'citizen') {
+        if (!/^\d{13}$/.test(idCard)) {
+            Swal.fire('เลขบัตรประชาชนไม่ถูกต้อง', 'กรุณากรอกเลขบัตรประชาชน 13 หลัก', 'error');
+            return;
+        }
+        if (!address) {
+            Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณากรอกที่อยู่ปัจจุบัน', 'warning');
+            return;
+        }
+    } else {
+        if (phone && !/^\d{9,10}$/.test(phone)) {
+            Swal.fire('เบอร์โทรไม่ถูกต้อง', 'กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก', 'error');
+            return;
+        }
+    }
+
+    if (newPwd || confirmPwd || curPwd) {
+        if (curPwd !== currentUser.password) {
+            Swal.fire('รหัสผ่านเดิมไม่ถูกต้อง', 'กรุณากรอกรหัสผ่านเดิมให้ถูกต้องก่อนเปลี่ยนรหัสผ่าน', 'error');
+            return;
+        }
+        if (newPwd.length < 6) {
+            Swal.fire('รหัสผ่านใหม่สั้นเกินไป', 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร', 'error');
+            return;
+        }
+        if (newPwd !== confirmPwd) {
+            Swal.fire('รหัสผ่านไม่ตรงกัน', 'กรุณายืนยันรหัสผ่านใหม่ให้ตรงกัน', 'error');
+            return;
+        }
+    }
+
+    const userIndex = users.findIndex(u => u.username === currentUser.username && u.role === currentUser.role);
+    if (userIndex === -1) return;
+
+    users[userIndex].fullname = fullname;
+    if (currentUser.role === 'citizen') {
+        users[userIndex].idCard = idCard;
+        users[userIndex].address = address;
+    } else {
+        users[userIndex].position = position || 'เจ้าหน้าที่อนามัยทับใต้';
+        users[userIndex].phone = phone;
+    }
+    if (newPwd) {
+        users[userIndex].password = newPwd;
+    }
+
+    // อัปเดตชื่อในคำขอยืมเดิมด้วยเพื่อให้สอดคล้องกัน
+    requests.forEach(r => {
+        if (r.username === currentUser.username) {
+            r.fullname = fullname;
+        }
+    });
+
+    currentUser = users[userIndex];
+    saveData();
+    closeProfileModal();
+    initApp();
+    Swal.fire('บันทึกสำเร็จ!', 'อัปเดตข้อมูลส่วนตัวเรียบร้อยแล้ว', 'success');
+}

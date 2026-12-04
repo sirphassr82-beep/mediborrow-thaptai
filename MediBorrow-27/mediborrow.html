@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBorrow • ระบบยืม-คืนอุปกรณ์ทางการแพทย์ (รพ.สต. ทับใต้)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-teal-700 text-white shadow-lg sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center gap-3">
+                <div class="flex items-center space-x-3 shrink-0">
+                    <div class="bg-white text-teal-700 p-2 rounded-xl shadow">
+                        <i class="fa-solid fa-heart-pulse text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg sm:text-xl tracking-wide">MediBorrow</span>
+                        <span class="hidden md:inline-block text-xs bg-teal-800 text-teal-100 px-2.5 py-0.5 rounded-full ml-2">รพ.สต. ทับใต้ อ.หัวหิน</span>
+                    </div>
+                </div>
+
+                <div id="navCenterBadge" class="hidden xl:inline-flex items-center whitespace-nowrap shrink-0 bg-teal-800/80 border border-teal-500/40 px-3.5 py-1 rounded-full text-xs text-teal-100">
+                    <i class="fa-solid fa-circle-check text-emerald-300 mr-1.5"></i>
+                    <span id="navCenterBadgeText">ระบบยืม-คืนอุปกรณ์ทางการแพทย์ • รพ.สต. ทับใต้</span>
+                </div>
+
+                <div id="navUserSection" class="hidden items-center space-x-2 sm:space-x-2.5 shrink-0">
+                    <div class="text-right min-w-0">
+                        <div class="text-xs sm:text-sm font-semibold leading-tight whitespace-nowrap">
+                            สวัสดี, <span id="userGreeting" class="inline-block max-w-[140px] sm:max-w-[190px] truncate align-bottom">ผู้ใช้งาน</span>
+                        </div>
+                        <div class="text-[11px] text-teal-200" id="userRoleBadge">ผู้ยืม</div>
+                    </div>
+                    <button id="navNotifyBtn" onclick="openNotificationSettingsModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition flex items-center relative" title="ตั้งค่าและทดสอบการแจ้งเตือนบนอุปกรณ์">
+                        <span id="navNotifyDot" class="w-2 h-2 rounded-full bg-white animate-ping mr-1.5 hidden sm:inline-block"></span>
+                        <i class="fa-solid fa-bell sm:mr-1.5"></i><span id="navNotifyText" class="hidden sm:inline">เปิดแจ้งเตือน</span>
+                    </button>
+                    <button onclick="openProfileModal()" class="bg-teal-600 hover:bg-teal-500 border border-teal-400/50 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center" title="แก้ไขข้อมูลส่วนตัว / รหัสผ่าน">
+                        <i class="fa-solid fa-user-gear sm:mr-1.5"></i><span class="hidden sm:inline">ข้อมูลส่วนตัว</span>
+                    </button>
+                    <button onclick="logout()" class="bg-teal-800 hover:bg-teal-900 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center" title="ออกจากระบบ">
+                        <i class="fa-solid fa-right-from-bracket sm:mr-1.5"></i><span class="hidden sm:inline">ออกจากระบบ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==================== SECTION 1: LOGIN & REGISTER ==================== -->
+        <section id="authSection" class="max-w-5xl mx-auto mt-4 sm:mt-8 no-print">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- ฝั่งซ้าย: แบนเนอร์ต้อนรับและสัญลักษณ์อุปกรณ์ -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-600 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 text-8xl opacity-10 select-none pointer-events-none">🏥</div>
+                    <div class="absolute -left-6 -bottom-6 text-8xl opacity-10 select-none pointer-events-none">🩺</div>
+
+                    <div class="relative z-10 space-y-5">
+                        <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm border border-white/25 px-3.5 py-1.5 rounded-full text-xs font-medium">
+                            <span>🏥</span>
+                            <span>รพ.สต. ทับใต้ • อ.หัวหิน จ.ประจวบคีรีขันธ์</span>
+                        </div>
+
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-14 h-14 rounded-2xl bg-white text-3xl flex items-center justify-center shadow-lg shrink-0">
+                                🩺
+                            </div>
+                            <div>
+                                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+                                    MediBorrow 💚
+                                </h1>
+                                <p class="text-teal-100 text-sm">ระบบยืม-คืนอุปกรณ์ทางการแพทย์</p>
+                            </div>
+                        </div>
+
+                        <p class="text-xs sm:text-sm text-teal-50 leading-relaxed">
+                            บริการยืม-คืนอุปกรณ์ดูแลผู้ป่วยที่บ้านสำหรับประชาชนในเขตอำเภอหัวหิน สะดวก รวดเร็ว ตรวจสอบสถานะอุปกรณ์ได้ทันที ✨
+                        </p>
+
+                        <!-- การ์ดสัญลักษณ์หมวดอุปกรณ์ -->
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3 flex items-center gap-2.5">
+                                <span class="text-2xl">🛏️</span>
+                                <div>
+                                    <div class="text-xs font-semibold">เตียงผู้ป่วย</div>
+                                    <div class="text-[11px] text-teal-100">2 ไกร์ / 3 ไกร์</div>
+                                </div>
+                            </div>
+                            <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3 flex items-center gap-2.5">
+                                <span class="text-2xl">🦽</span>
+                                <div>
+                                    <div class="text-xs font-semibold">รถเข็นวีลแชร์</div>
+                                    <div class="text-[11px] text-teal-100">พับได้ / เอนนอน</div>
+                                </div>
+                            </div>
+                            <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3 flex items-center gap-2.5">
+                                <span class="text-2xl">🫧</span>
+                                <div>
+                                    <div class="text-xs font-semibold">ถังออกซิเจน</div>
+                                    <div class="text-[11px] text-teal-100">พร้อมเกจ์วัด 1.5 คิว</div>
+                                </div>
+                            </div>
+                            <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3 flex items-center gap-2.5">
+                                <span class="text-2xl">🦯</span>
+                                <div>
+                                    <div class="text-xs font-semibold">ไม้เท้า / วอล์คเกอร์</div>
+                                    <div class="text-[11px] text-teal-100">ช่วยพยุงเดิน</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10 mt-6 pt-4 border-t border-white/20 space-y-2 text-xs text-teal-50">
+                        <div class="flex items-center gap-2">
+                            <span>✅</span>
+                            <span>เช็กอุปกรณ์ว่าง-ถูกยืม แบบเรียลไทม์</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span>📍</span>
+                            <span>ปักหมุด GPS บ้านผู้ป่วยให้เจ้าหน้าที่ติดตามง่าย</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span>📄</span>
+                            <span>พิมพ์ใบขอยืมและรับแจ้งเตือนวันครบกำหนดคืน</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ฝั่งขวา: กล่องเข้าสู่ระบบและสมัครสมาชิก -->
+                <div class="lg:col-span-7 bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 flex flex-col">
+                    <div class="h-1.5 bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-500"></div>
+
+                    <div class="flex border-b border-slate-200">
+                        <button id="tabLogin" onclick="switchAuthTab('login')" class="w-1/2 py-3.5 text-center font-semibold text-teal-700 border-b-2 border-teal-600 bg-teal-50/70 transition">
+                            🔐 เข้าสู่ระบบ
+                        </button>
+                        <button id="tabRegister" onclick="switchAuthTab('register')" class="w-1/2 py-3.5 text-center font-semibold text-slate-500 hover:text-teal-600 transition">
+                            📝 สมัครสมาชิก (ผู้ยืม)
+                        </button>
+                    </div>
+
+                    <!-- ฟอร์มเข้าสู่ระบบ -->
+                    <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 sm:p-7 space-y-4 flex-grow flex flex-col justify-center">
+                        <div class="text-center sm:text-left mb-1">
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">ยินดีต้อนรับเข้าสู่ระบบ 👋</h2>
+                            <p class="text-xs text-slate-500">เลือกประเภทผู้ใช้งานและกรอกข้อมูลเพื่อเข้าใช้งาน</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">👥 ประเภทผู้ใช้งาน</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="flex flex-col items-center justify-center p-3 border-2 rounded-2xl cursor-pointer hover:bg-teal-50/60 has-[:checked]:bg-teal-50 has-[:checked]:border-teal-600 has-[:checked]:text-teal-800 has-[:checked]:shadow-sm font-medium text-sm transition">
+                                    <input type="radio" name="loginRole" value="citizen" checked class="sr-only">
+                                    <span class="text-2xl mb-1">🏡</span>
+                                    <span>ประชาชน / ผู้ยืม</span>
+                                </label>
+                                <label class="flex flex-col items-center justify-center p-3 border-2 rounded-2xl cursor-pointer hover:bg-teal-50/60 has-[:checked]:bg-teal-50 has-[:checked]:border-teal-600 has-[:checked]:text-teal-800 has-[:checked]:shadow-sm font-medium text-sm transition">
+                                    <input type="radio" name="loginRole" value="staff" class="sr-only">
+                                    <span class="text-2xl mb-1">🧑‍⚕️</span>
+                                    <span>เจ้าหน้าที่อนามัย</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">📱 เบอร์โทรศัพท์ หรือ ชื่อผู้ใช้</label>
+                            <input type="text" id="loginUsername" oninput="autoSelectLoginRole()" required placeholder="เช่น 0812345678 หรือ ศิรภัสสร.55" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none bg-slate-50/50 focus:bg-white transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">🔑 รหัสผ่าน</label>
+                            <div class="relative">
+                                <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-2.5 pr-11 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none bg-slate-50/50 focus:bg-white transition">
+                                <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-base hover:scale-110 transition" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold py-3 rounded-xl shadow-md hover:shadow-lg transition duration-200 flex items-center justify-center gap-2">
+                            <span>🚀</span>
+                            <span>เข้าสู่ระบบ</span>
+                        </button>
+
+                        <div class="bg-gradient-to-br from-slate-50 to-teal-50/40 p-3.5 rounded-2xl border border-slate-200 text-xs text-slate-600 space-y-2">
+                            <div class="font-semibold text-slate-700 flex items-center gap-1.5">
+                                <span>🧪</span>
+                                <span>บัญชีสำหรับทดสอบระบบ:</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/80 px-3 py-2 rounded-xl border border-slate-100">
+                                <span>👤 ผู้ยืม: <b>0812345678</b> / รหัส: <b>123</b></span>
+                                <button type="button" onclick="quickFill('citizen')" class="text-teal-700 bg-teal-50 hover:bg-teal-100 px-2.5 py-1 rounded-lg font-medium transition">✨ เติมอัตโนมัติ</button>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/80 px-3 py-2 rounded-xl border border-slate-100">
+                                <span>🛡️ เจ้าหน้าที่: <b>ศิรภัสสร.55</b> / รหัส: <b>123</b></span>
+                                <button type="button" onclick="quickFill('staff')" class="text-teal-700 bg-teal-50 hover:bg-teal-100 px-2.5 py-1 rounded-lg font-medium transition">✨ เติมอัตโนมัติ</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- ฟอร์มสมัครสมาชิก (เฉพาะประชาชน/ผู้ยืม) -->
+                    <form id="registerForm" onsubmit="handleRegister(event)" class="p-6 sm:p-7 space-y-3.5 hidden">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">👤 ชื่อ - นามสกุล ผู้ป่วย หรือ ญาติผู้ดูแล <span class="text-red-500">*</span></label>
+                            <input type="text" id="regFullname" required placeholder="เช่น นางสมหญิง รักสุขภาพ" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">🪪 เลขบัตรประชาชน (13 หลัก) <span class="text-red-500">*</span></label>
+                                <input type="text" id="regIdCard" maxlength="13" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required placeholder="ตัวเลข 13 หลัก" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">📱 เบอร์โทรศัพท์ (10 หลัก) <span class="text-red-500">*</span></label>
+                                <input type="tel" id="regPhone" maxlength="10" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required placeholder="08xxxxxxxx" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none font-mono">
+                            </div>
+                        </div>
+
+                        <div class="bg-teal-50/60 p-3.5 rounded-2xl border border-teal-100 space-y-2.5">
+                            <div class="text-xs font-semibold text-teal-900">
+                                🏡 ที่อยู่ปัจจุบัน (เฉพาะเขต อ.หัวหิน จ.ประจวบคีรีขันธ์) <span class="text-red-500">*</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">บ้านเลขที่ <span class="text-red-500">*</span></label>
+                                    <input type="text" id="regHouseNo" required placeholder="เช่น 99/4" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">หมู่บ้าน / หมู่ที่ <span class="text-red-500">*</span></label>
+                                    <input type="text" id="regVillage" required placeholder="เช่น หมู่ 4 บ้านทับใต้" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none bg-white">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">📍 ตำบล (ใน อ.หัวหิน) <span class="text-red-500">*</span></label>
+                                    <input type="text" id="regSubdistrict" list="huahinSubdistricts" required placeholder="พิมพ์หรือเลือกตำบลใน อ.หัวหิน" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none bg-white">
+                                    <datalist id="huahinSubdistricts">
+                                        <option value="หัวหิน">
+                                        <option value="ห้วยสัตว์ใหญ่">
+                                        <option value="หนองแก">
+                                        <option value="ทับใต้">
+                                        <option value="หินเหล็กไฟ">
+                                        <option value="หนองพลับ">
+                                        <option value="บึงนคร">
+                                    </datalist>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">อำเภอ / จังหวัด</label>
+                                    <input type="text" value="อ.หัวหิน จ.ประจวบคีรีขันธ์" readonly class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed">
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-500">
+                                📌 รับเฉพาะตำบลใน อ.หัวหิน: หัวหิน, ห้วยสัตว์ใหญ่, หนองแก, ทับใต้, หินเหล็กไฟ, หนองพลับ, บึงนคร
+                            </p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">🔒 กำหนดรหัสผ่าน (อย่างน้อย 6 ตัวอักษร) <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <input type="password" id="regPassword" minlength="6" required placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full px-3.5 py-2 pr-11 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                                <button type="button" onclick="togglePasswordVisibility('regPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-base hover:scale-110 transition" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold py-2.5 rounded-xl shadow-md transition">
+                            ✅ ยืนยันสมัครสมาชิก
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECTION 2: CITIZEN DASHBOARD ==================== -->
+        <section id="citizenDashboard" class="hidden space-y-6 no-print">
+            <!-- แบนเนอร์แจ้งเตือนเกินกำหนดคืน (ฝั่งประชาชน) -->
+            <div id="citizenOverdueBanner" class="hidden bg-red-50 border border-red-300 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start gap-3">
+                <div class="bg-red-600 text-white p-2.5 rounded-xl shrink-0">
+                    <i class="fa-solid fa-bell text-lg"></i>
+                </div>
+                <div class="space-y-1 text-sm">
+                    <h4 class="font-bold text-red-900">แจ้งเตือน: คุณมีอุปกรณ์ทางการแพทย์ที่เกินกำหนดส่งคืน</h4>
+                    <ul id="citizenOverdueList" class="list-disc list-inside text-xs sm:text-sm text-red-800 space-y-0.5"></ul>
+                    <p class="text-xs text-red-700">กรุณาติดต่อ รพ.สต. ทับใต้ เพื่อนำส่งคืนหรือขอขยายระยะเวลายืม</p>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-teal-700 to-emerald-600 rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <div class="inline-flex items-center bg-white/15 px-3 py-1 rounded-full text-xs font-medium mb-2">
+                        <i class="fa-solid fa-hospital-user mr-1.5"></i> ระบบยืม-คืนอุปกรณ์ทางการแพทย์ • รพ.สต. ทับใต้
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold">
+                        ยินดีต้อนรับ <span id="citizenWelcomeName">ผู้ใช้งาน</span>
+                    </h2>
+                    <p class="text-teal-100 text-xs sm:text-sm mt-1" id="citizenWelcomeSub">
+                        ตำบลทับใต้ อำเภอหัวหิน จังหวัดประจวบคีรีขันธ์
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="bg-white/15 backdrop-blur-sm px-4 py-2.5 rounded-xl text-xs sm:text-sm">
+                        <span class="text-teal-100">เลขบัตรประชาชน:</span>
+                        <strong id="citizenRefCode" class="font-mono ml-1">-</strong>
+                    </div>
+                    <button onclick="refreshCitizenEquipment()" class="bg-white text-teal-800 hover:bg-teal-50 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow transition flex items-center">
+                        <i class="fa-solid fa-rotate mr-1.5"></i> รีเฟรชสถานะ
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <h3 class="text-lg sm:text-xl font-bold text-slate-800">
+                            <i class="fa-solid fa-stethoscope text-teal-600 mr-1.5"></i> รายการอุปกรณ์ทางการแพทย์
+                        </h3>
+                        <span id="availableCountBadge" class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full border border-emerald-200">
+                            พร้อมยืม 0 รายการ
+                        </span>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        <div class="relative flex-grow sm:w-72">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input
+                                type="text"
+                                id="citizenSearchInput"
+                                oninput="applyEquipmentFilters()"
+                                placeholder="ค้นหาชื่ออุปกรณ์ หรือรหัส เช่น BED, OXY, วีลแชร์..."
+                                class="w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none"
+                            >
+                            <button
+                                type="button"
+                                id="clearSearchBtn"
+                                onclick="clearCitizenSearch()"
+                                class="hidden text-slate-400 hover:text-slate-600 text-xs absolute right-3 top-1/2 -translate-y-1/2"
+                                title="ล้างคำค้นหา"
+                            >
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none hover:bg-emerald-50/60 transition">
+                            <input
+                                type="checkbox"
+                                id="onlyAvailableCheckbox"
+                                onchange="applyEquipmentFilters()"
+                                class="w-4 h-4 accent-teal-600 rounded"
+                            >
+                            <span>แสดงเฉพาะที่พร้อมให้ยืม</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <div id="categoryFilterBar" class="flex flex-wrap gap-2">
+                        <button type="button" data-cat="ทั้งหมด" onclick="selectCategoryFilter('ทั้งหมด')" class="cat-pill-active border px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition">ทั้งหมด</button>
+                        <button type="button" data-cat="เตียง" onclick="selectCategoryFilter('เตียง')" class="cat-pill-inactive border px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition">เตียง</button>
+                        <button type="button" data-cat="รถเข็น" onclick="selectCategoryFilter('รถเข็น')" class="cat-pill-inactive border px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition">รถเข็น</button>
+                        <button type="button" data-cat="ถังออกซิเจน" onclick="selectCategoryFilter('ถังออกซิเจน')" class="cat-pill-inactive border px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition">ถังออกซิเจน</button>
+                        <button type="button" data-cat="ไม้เท้า" onclick="selectCategoryFilter('ไม้เท้า')" class="cat-pill-inactive border px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition">ไม้เท้า</button>
+                        <button type="button" data-cat="อื่นๆ" onclick="selectCategoryFilter('อื่นๆ')" class="cat-pill-inactive border px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition">อื่นๆ</button>
+                    </div>
+
+                    <div id="filteredResultText" class="text-xs text-slate-500"></div>
+                </div>
+            </div>
+
+            <div id="citizenEquipmentGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <!-- Render ผ่าน JS -->
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mt-8">
+                <div class="p-5 border-b border-slate-100 bg-slate-50/70">
+                    <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-clock-rotate-left text-teal-600 mr-2"></i>ประวัติคำขอยืมและสถานะของฉัน</h3>
+                </div>
+                <div class="overflow-x-auto custom-scroll">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-sm border-b">
+                                <th class="p-4">อุปกรณ์</th>
+                                <th class="p-4">วันที่ยืม - คืน</th>
+                                <th class="p-4">ที่อยู่ / พิกัด GPS / หมายเหตุ</th>
+                                <th class="p-4">เอกสารแนบ</th>
+                                <th class="p-4">สถานะ</th>
+                                <th class="p-4 text-center">จัดการ & พิมพ์</th>
+                            </tr>
+                        </thead>
+                        <tbody id="citizenHistoryTable" class="divide-y divide-slate-100 text-sm">
+                            <!-- Render ผ่าน JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECTION 3: STAFF ADMIN DASHBOARD ==================== -->
+        <section id="staffDashboard" class="hidden space-y-6 no-print">
+            <!-- แบนเนอร์แจ้งเตือนเกินกำหนดคืน (ฝั่งเจ้าหน้าที่) -->
+            <div id="staffOverdueBanner" class="hidden bg-red-50 border border-red-300 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="bg-red-600 text-white p-2.5 rounded-xl shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                    </div>
+                    <div class="space-y-1.5">
+                        <h4 class="font-bold text-red-900 text-sm sm:text-base">
+                            แจ้งเตือนด่วน: มีอุปกรณ์ค้างส่งคืนเกินกำหนด <span id="staffOverdueCountText">0</span> รายการ
+                        </h4>
+                        <div id="staffOverdueSummary" class="flex flex-wrap items-center"></div>
+                    </div>
+                </div>
+                <button onclick="jumpToOverdueRequests()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow shrink-0 transition">
+                    <i class="fa-solid fa-magnifying-glass mr-1.5"></i> ดูรายการเกินกำหนดทั้งหมด
+                </button>
+            </div>
+
+            <!-- แบนเนอร์หัวข้อระบบจัดการหลังบ้าน -->
+            <div class="bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 rounded-3xl p-5 sm:p-6 text-white shadow-lg relative overflow-hidden">
+                <div class="absolute -right-6 -top-8 text-8xl opacity-10 select-none pointer-events-none">🏥</div>
+                <div class="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
+                    <div class="space-y-1.5">
+                        <div class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-1 rounded-full text-xs font-medium text-teal-50">
+                            <i class="fa-solid fa-hospital"></i>
+                            <span>รพ.สต. ทับใต้ • อำเภอหัวหิน จังหวัดประจวบคีรีขันธ์</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-bold flex items-center gap-2.5 tracking-tight">
+                            <span class="w-10 h-10 rounded-2xl bg-white/20 border border-white/25 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-user-nurse text-lg"></i>
+                            </span>
+                            <span>ระบบจัดการหลังบ้าน อนามัยทับใต้</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-teal-100">บริหารคลังอุปกรณ์ทางการแพทย์ อนุมัติคำขอยืม และติดตามพิกัดบ้านผู้ป่วยแบบเรียลไทม์</p>
+                    </div>
+
+                    <div class="flex flex-col items-stretch sm:items-end gap-2.5 w-full lg:w-auto shrink-0">
+                        <button onclick="openAllBorrowersMapModal()" class="bg-white hover:bg-indigo-50 text-indigo-700 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-map-location-dot text-indigo-600"></i>
+                            <span>แผนที่บ้านผู้ยืมทั้งหมด (GPS)</span>
+                        </button>
+                        <div class="flex flex-wrap sm:justify-end gap-2">
+                            <button onclick="openSheetPreviewModal()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-3 py-1.5 rounded-xl text-xs font-medium backdrop-blur-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-table"></i> ดูตาราง (Sheets)
+                            </button>
+                            <button onclick="exportAllToCSV()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-3 py-1.5 rounded-xl text-xs font-medium backdrop-blur-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-excel"></i> โหลด Excel (.CSV)
+                            </button>
+                            <button onclick="exportDatabaseJSON()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-3 py-1.5 rounded-xl text-xs font-medium backdrop-blur-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-download"></i> สำรองข้อมูล
+                            </button>
+                            <button onclick="document.getElementById('importBackupInput').click()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-3 py-1.5 rounded-xl text-xs font-medium backdrop-blur-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-upload"></i> กู้คืนข้อมูล
+                            </button>
+                            <input type="file" id="importBackupInput" accept=".json,application/json" onchange="importDatabaseJSON(this.files[0]); this.value='';" class="hidden">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- การ์ดสรุปสถิติ 6 ช่อง -->
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between gap-2 hover:shadow-md transition">
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">อุปกรณ์ทั้งหมด</p>
+                        <h3 id="statTotal" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-boxes-stacked text-lg"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-emerald-200 flex items-center justify-between gap-2 hover:shadow-md transition">
+                    <div>
+                        <p class="text-xs text-emerald-700 font-semibold">พร้อมใช้งาน</p>
+                        <h3 id="statAvailable" class="text-2xl font-bold text-emerald-700 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-circle-check text-lg"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-amber-200 flex items-center justify-between gap-2 hover:shadow-md transition">
+                    <div>
+                        <p class="text-xs text-amber-700 font-semibold">กำลังถูกยืม</p>
+                        <h3 id="statBorrowed" class="text-2xl font-bold text-amber-600 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-hand-holding-medical text-lg"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-rose-200 flex items-center justify-between gap-2 hover:shadow-md transition">
+                    <div>
+                        <p class="text-xs text-rose-700 font-semibold">ชำรุด / ซ่อม</p>
+                        <h3 id="statMaintenance" class="text-2xl font-bold text-rose-600 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-screwdriver-wrench text-lg"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-teal-200 flex items-center justify-between gap-2 hover:shadow-md transition">
+                    <div>
+                        <p class="text-xs text-teal-700 font-semibold">คำขอรออนุมัติ</p>
+                        <h3 id="statPending" class="text-2xl font-bold text-teal-700 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-hourglass-half text-lg"></i>
+                    </div>
+                </div>
+                <div onclick="jumpToOverdueRequests()" class="bg-red-50/80 p-4 rounded-2xl shadow-sm border border-red-300 flex items-center justify-between gap-2 cursor-pointer hover:bg-red-100/70 hover:shadow-md transition" title="คลิกเพื่อดูรายการเกินกำหนดทั้งหมด">
+                    <div>
+                        <p class="text-xs text-red-700 font-semibold">เกินกำหนดคืน</p>
+                        <h3 id="statOverdue" class="text-2xl font-bold text-red-700 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- เมนูแท็บหลังบ้าน 5 แท็บ -->
+            <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+                <button id="adminNavRequests" onclick="switchAdminTab('requests')" class="admin-tab-active py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <span>รายการยืม-คืน</span>
+                    <span id="tabPendingBadge" class="hidden bg-amber-300 text-slate-900 text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button id="adminNavEquipment" onclick="switchAdminTab('equipment')" class="admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-boxes-stacked"></i> เช็กคลังอุปกรณ์
+                </button>
+                <button id="adminNavBorrowers" onclick="switchAdminTab('borrowers')" class="admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-users"></i> ข้อมูลผู้ยืม
+                </button>
+                <button id="adminNavStaff" onclick="switchAdminTab('staff')" class="admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-shield"></i> บุคลากร
+                </button>
+                <button id="adminNavAnalytics" onclick="switchAdminTab('analytics')" class="admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 col-span-2 sm:col-span-1">
+                    <i class="fa-solid fa-chart-pie"></i> สรุปสถิติ
+                </button>
+            </div>
+
+            <!-- SUB-TAB 1: รายการยืม-คืน -->
+            <div id="adminPanelRequests" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-100 bg-teal-50/50 space-y-3">
+                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+                        <div>
+                            <h3 class="font-bold text-lg text-teal-900"><i class="fa-solid fa-clipboard-list mr-2"></i>รายการยืม-คืน & ติดตามพิกัดบ้านผู้ป่วย</h3>
+                            <p class="text-xs text-slate-500">ตรวจสอบเอกสาร ดูแผนที่ GPS พิมพ์ใบขอยืม อนุมัติ/ไม่อนุมัติ หรือรับคืนอุปกรณ์</p>
+                        </div>
+                        <div class="relative w-full lg:w-72">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="staffReqSearchInput" oninput="renderStaffRequestsTable()" placeholder="ค้นหาชื่อผู้ยืม, เบอร์โทร, รหัสอุปกรณ์..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+                    </div>
+                    <div id="staffReqFilterBar" class="flex flex-wrap gap-2">
+                        <button type="button" data-filter="all" onclick="setStaffReqFilter('all')" class="cat-pill-active border px-3 py-1 rounded-full text-xs font-semibold transition">ทั้งหมด</button>
+                        <button type="button" data-filter="pending" onclick="setStaffReqFilter('pending')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition">รออนุมัติ</button>
+                        <button type="button" data-filter="approved" onclick="setStaffReqFilter('approved')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition">กำลังยืมอยู่</button>
+                        <button type="button" data-filter="overdue" onclick="setStaffReqFilter('overdue')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition">เกินกำหนดคืน</button>
+                        <button type="button" data-filter="returned" onclick="setStaffReqFilter('returned')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition">คืนแล้ว</button>
+                        <button type="button" data-filter="closed" onclick="setStaffReqFilter('closed')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition">ไม่อนุมัติ/ยกเลิก</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scroll">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-sm border-b">
+                                <th class="p-4">ผู้ยืม / เบอร์โทร</th>
+                                <th class="p-4">อุปกรณ์ (รหัส)</th>
+                                <th class="p-4">กำหนดยืม - คืน</th>
+                                <th class="p-4">หลักฐาน & GPS บ้าน</th>
+                                <th class="p-4">สถานะ</th>
+                                <th class="p-4 text-center">จัดการ & พิมพ์ใบขอยืม</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminRequestsTable" class="divide-y divide-slate-100 text-sm">
+                            <!-- Render ผ่าน JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 2: เช็กคลังอุปกรณ์ -->
+            <div id="adminPanelEquipment" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-boxes-stacked text-teal-600 mr-2"></i>เช็กคลังอุปกรณ์ทางการแพทย์ (อนามัยทับใต้)</h3>
+                        <p class="text-xs text-slate-500">เพิ่ม แก้ไข ลบอุปกรณ์ หรือเปลี่ยนสถานะ พร้อมใช้งาน / กำลังยืม / ชำรุดซ่อมบำรุง</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <input type="text" id="staffEquipSearchInput" oninput="renderStaffEquipmentTable()" placeholder="ค้นหารหัส/ชื่ออุปกรณ์..." class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none flex-grow sm:w-48">
+                        <select id="staffEquipStatusFilter" onchange="renderStaffEquipmentTable()" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white outline-none">
+                            <option value="all">ทุกสถานะ</option>
+                            <option value="available">พร้อมใช้งาน</option>
+                            <option value="borrowed">กำลังยืมอยู่</option>
+                            <option value="maintenance">ชำรุด/ซ่อมบำรุง</option>
+                        </select>
+                        <button onclick="openAddEquipmentModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shadow transition shrink-0">
+                            <i class="fa-solid fa-plus mr-1"></i> เพิ่มอุปกรณ์ใหม่
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scroll">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-sm border-b">
+                                <th class="p-4">รหัสอุปกรณ์</th>
+                                <th class="p-4">รูป / ชื่ออุปกรณ์</th>
+                                <th class="p-4">หมวดหมู่</th>
+                                <th class="p-4">สถานะปัจจุบัน</th>
+                                <th class="p-4">เปลี่ยนสถานะด่วน</th>
+                                <th class="p-4 text-center">แก้ไข / ลบ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminEquipmentTable" class="divide-y divide-slate-100 text-sm">
+                            <!-- Render ผ่าน JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 3: ข้อมูลผู้ยืม -->
+            <div id="adminPanelBorrowers" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-users text-teal-600 mr-2"></i>ข้อมูลผู้ยืม / ประชาชนในระบบ</h3>
+                        <p class="text-xs text-slate-500">ตรวจสอบ แก้ไขข้อมูล ดูแผนที่บ้าน และพิมพ์ใบขอยืมของผู้ป่วยแต่ละคน</p>
+                    </div>
+                    <input type="text" id="staffBorrowerSearchInput" oninput="renderStaffBorrowersTable()" placeholder="ค้นหาชื่อ, เลขบัตร ปชช., เบอร์โทร..." class="w-full sm:w-64 px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+                <div class="overflow-x-auto custom-scroll">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-sm border-b">
+                                <th class="p-4">ชื่อ - นามสกุล ผู้ป่วย/ผู้ยืม</th>
+                                <th class="p-4">เลขบัตร ปชช. (13 หลัก)</th>
+                                <th class="p-4">เบอร์โทร</th>
+                                <th class="p-4">ที่อยู่ปัจจุบัน</th>
+                                <th class="p-4 text-center">จัดการ & พิมพ์ใบขอยืม</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminBorrowersTable" class="divide-y divide-slate-100 text-sm">
+                            <!-- Render ผ่าน JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 4: บุคลากรและเจ้าหน้าที่ -->
+            <div id="adminPanelStaff" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h3 class="font-bold text-lg sm:text-xl text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-user-check text-teal-600"></i>
+                            <span>บุคลากรและเจ้าหน้าที่ รพ.สต. ทับใต้</span>
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">จัดการบัญชีผู้ใช้งาน สิทธิ์การดูแลระบบ และบันทึกข้อมูลเจ้าหน้าที่ในระบบ</p>
+                    </div>
+                    <button onclick="openAddStaffModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition shrink-0 flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>เพิ่มเจ้าหน้าที่ใหม่</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                    <div class="relative flex-grow">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input
+                            type="text"
+                            id="staffUserSearchInput"
+                            oninput="renderStaffUsersTable()"
+                            placeholder="ค้นหาชื่อเจ้าหน้าที่, Username, หรือสิทธิ์การใช้งาน..."
+                            class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition"
+                        >
+                    </div>
+                    <button onclick="refreshStaffDirectory()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>รีเฟรช</span>
+                    </button>
+                </div>
+
+                <div id="adminStaffGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Render ผ่าน JS -->
+                </div>
+            </div>
+
+            <!-- SUB-TAB 5: แดชบอร์ดสรุปสถิติ -->
+            <div id="adminPanelAnalytics" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b pb-3">
+                        <h3 class="font-bold text-slate-800"><i class="fa-solid fa-chart-bar text-teal-600 mr-2"></i>สัดส่วนคลังอุปกรณ์แยกตามหมวดหมู่</h3>
+                        <div class="flex gap-2 text-[11px] text-slate-600">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>ว่าง</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>ยืม</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>ซ่อม</span>
+                        </div>
+                    </div>
+                    <div id="analyticsCategoryBars" class="space-y-4"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                    <div class="border-b pb-3">
+                        <h3 class="font-bold text-slate-800"><i class="fa-solid fa-chart-pie text-teal-600 mr-2"></i>สรุปสถานะคำขอยืมทั้งหมดในระบบ</h3>
+                    </div>
+                    <div id="analyticsRequestSummary" class="space-y-3.5"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-6 pt-2 no-print">
+        <div class="bg-[#f4f8fc] border border-slate-200/80 rounded-2xl px-6 py-6 text-center shadow-sm">
+            <h4 class="font-bold text-slate-800 text-sm sm:text-base">
+                โรงพยาบาลส่งเสริมสุขภาพตำบลทับใต้ (รพ.สต. ทับใต้)
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1.5 flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-location-dot text-slate-400"></i>
+                <span>ตำบลทับใต้ อำเภอหัวหิน จังหวัดประจวบคีรีขันธ์ 77110</span>
+            </p>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                โทรศัพท์: 032-510-123 • เปิดทำการ วันจันทร์ - ศุกร์ 08:30 - 16:30 น. (เว้นวันหยุดราชการ)
+            </p>
+            <div class="border-t border-slate-200/90 my-4"></div>
+            <p class="text-xs text-slate-500">
+                © 2026 MediBorrow by Sirapatsorn • โรงพยาบาลส่งเสริมสุขภาพตำบลทับใต้ (รพ.สต. ทับใต้) ต.ทับใต้ อ.หัวหิน จ.ประจวบคีรีขันธ์
+            </p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL 1: ฟอร์มยื่นคำขอยืม + ปักหมุด GPS (ฝั่งประชาชน) ==================== -->
+    <div id="borrowModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-xl font-bold text-teal-800"><i class="fa-solid fa-file-medical mr-2"></i>แบบฟอร์มยื่นคำขอยืมอุปกรณ์</h3>
+                <button onclick="closeBorrowModal()" class="text-slate-400 hover:text-slate-600 text-2xl">×</button>
+            </div>
+
+            <form id="borrowForm" onsubmit="submitBorrowRequest(event)" class="space-y-4">
+                <input type="hidden" id="borrowEquipId">
+
+                <div class="bg-teal-50 p-3 rounded-xl border border-teal-200 flex justify-between items-center gap-3">
+                    <div class="flex items-center gap-3">
+                        <div id="borrowEquipThumb" class="w-14 h-14 rounded-xl bg-white border border-teal-200 flex items-center justify-center overflow-hidden shrink-0"></div>
+                        <div>
+                            <span class="text-xs text-teal-600 font-semibold">อุปกรณ์ที่เลือกยืม:</span>
+                            <h4 id="borrowEquipName" class="font-bold text-teal-900 text-base sm:text-lg leading-snug"></h4>
+                        </div>
+                    </div>
+                    <span id="borrowEquipCode" class="bg-white px-3 py-1 rounded-lg text-xs font-mono border border-teal-200 shrink-0"></span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">วันที่ต้องการยืม <span class="text-red-500">*</span></label>
+                        <input type="date" id="borrowStartDate" required onchange="syncBorrowEndDateMin()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">วันที่กำหนดส่งคืน <span class="text-red-500">*</span></label>
+                        <input type="date" id="borrowEndDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">
+                        <i class="fa-solid fa-notes-medical text-teal-600 mr-1"></i> อาการป่วย หรือ หมายเหตุเพิ่มเติม
+                    </label>
+                    <textarea id="borrowSymptomNote" rows="2" placeholder="ระบุอาการป่วย ข้อจำกัดในการเคลื่อนย้าย หรือหมายเหตุเพิ่มเติม เช่น ผู้ป่วยติดเตียง / พักฟื้นหลังผ่าตัด..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">แนบรูปถ่ายบัตรประชาชน หรือ ใบรับรองแพทย์ <span class="text-red-500">*</span></label>
+                    <input type="file" id="borrowDocFile" accept="image/*" required onchange="previewDocument(event)" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 border border-slate-300 rounded-xl p-1">
+                    <div id="docPreviewContainer" class="mt-2 hidden">
+                        <img id="docPreviewImg" src="" alt="ตัวอย่างเอกสาร" class="h-32 rounded-lg border object-cover">
+                    </div>
+                </div>
+
+                <div class="border-t pt-4 space-y-2.5">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <label class="block text-sm font-bold text-slate-700">
+                            <i class="fa-solid fa-location-dot text-red-500 mr-1"></i> ปักหมุดตำแหน่งบ้านผู้ป่วย (อ.หัวหิน จ.ประจวบคีรีขันธ์) <span class="text-red-500">*</span>
+                        </label>
+                        <button type="button" onclick="getCurrentGPS()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg shadow flex items-center">
+                            <i class="fa-solid fa-crosshairs mr-1"></i> ดึงพิกัด GPS ปัจจุบันของฉัน
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="mapSearchInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchLocationInHuaHin();}" placeholder="ค้นหาสถานที่ใน อ.หัวหิน เช่น ทับใต้, วัดทับใต้, หนองแก..." class="flex-grow px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                        <button type="button" onclick="searchLocationInHuaHin()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm px-4 py-2 rounded-xl font-medium shadow shrink-0">
+                            <i class="fa-solid fa-magnifying-glass mr-1"></i> ค้นหา
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-100 p-2 rounded-xl border border-slate-200">
+                        <span class="text-xs font-medium text-slate-600 pl-1">มุมมองแผนที่:</span>
+                        <div class="flex gap-2">
+                            <button type="button" id="btnStreetView" onclick="setMapLayer('street')" class="layer-btn-active border px-3 py-1 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-road mr-1"></i> เส้นทางถนน
+                            </button>
+                            <button type="button" id="btnSatelliteView" onclick="setMapLayer('satellite')" class="layer-btn-inactive border px-3 py-1 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-satellite mr-1"></i> ดาวเทียม
+                            </button>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-slate-500">คลิกบนแผนที่ หรือลากหมุดไปยังหลังคาบ้านของคุณใน อ.หัวหิน จ.ประจวบคีรีขันธ์ เพื่อให้เจ้าหน้าที่ติดตามได้ถูกต้อง</p>
+
+                    <div id="map" class="border border-slate-300 shadow-inner"></div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-2 rounded-lg">
+                        <div>ละติจูด (Lat): <span id="latDisplay" class="font-mono font-bold text-teal-700">12.528500</span></div>
+                        <div>ลองจิจูด (Lng): <span id="lngDisplay" class="font-mono font-bold text-teal-700">99.898000</span></div>
+                    </div>
+
+                    <label class="block text-xs font-medium text-slate-700 mb-1">ที่อยู่สำหรับติดตาม (แก้ไขหรือระบุจุดสังเกตเพิ่มเติมได้)</label>
+                    <input type="text" id="borrowAddressNote" required placeholder="รายละเอียดที่อยู่ เช่น บ้านเลขที่ 99 หมู่ 4 ต.ทับใต้ อ.หัวหิน จ.ประจวบคีรีขันธ์" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-4 border-t">
+                    <button type="button" onclick="closeBorrowModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">ยกเลิก</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-md">
+                        <i class="fa-solid fa-paper-plane mr-1"></i> ส่งคำขอยืมอุปกรณ์
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: เพิ่ม / แก้ไขอุปกรณ์ (ฝั่งเจ้าหน้าที่) ==================== -->
+    <div id="addEquipModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 id="equipModalTitle" class="text-lg font-bold text-slate-800">เพิ่มอุปกรณ์ทางการแพทย์ใหม่</h3>
+                <button onclick="closeAddEquipmentModal()" class="text-slate-400 hover:text-slate-600 text-2xl">×</button>
+            </div>
+            <form id="equipForm" onsubmit="handleSaveEquipment(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ประเภทอุปกรณ์</label>
+                    <select id="newEquipCategory" required class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="ถังออกซิเจน">ถังออกซิเจน</option>
+                        <option value="วีลแชร์">วีลแชร์ (รถเข็นผู้ป่วย)</option>
+                        <option value="ไม้เท้า">ไม้เท้า / วอล์คเกอร์</option>
+                        <option value="เตียงผู้ป่วย">เตียงผู้ป่วย</option>
+                        <option value="เครื่องดูดเสมหะ">เครื่องดูดเสมหะ</option>
+                        <option value="อื่นๆ">อุปกรณ์อื่นๆ</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อเรียกอุปกรณ์ / รุ่น</label>
+                    <input type="text" id="newEquipName" required placeholder="เช่น วีลแชร์พับได้ ล้อใหญ่" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">รหัสครุภัณฑ์</label>
+                        <input type="text" id="newEquipCode" required placeholder="เช่น WHC-003" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">สถานะ</label>
+                        <select id="newEquipStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="available">พร้อมใช้งาน</option>
+                            <option value="borrowed">กำลังยืมอยู่</option>
+                            <option value="maintenance">ชำรุด/ซ่อมบำรุง</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">หมายเหตุสภาพอุปกรณ์ (ไม่บังคับ)</label>
+                    <input type="text" id="newEquipNote" placeholder="เช่น ตรวจเช็กสภาพแล้ว / รอเปลี่ยนอะไหล่" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">รูปภาพอุปกรณ์ (ไม่บังคับ)</label>
+                    <input type="file" id="newEquipImageFile" accept="image/*" onchange="previewNewEquipmentImage(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 border border-slate-300 rounded-xl p-1">
+                    <div id="newEquipImgPreviewBox" class="mt-2 hidden flex items-center gap-3">
+                        <img id="newEquipImgPreview" src="" alt="ตัวอย่างรูปอุปกรณ์" class="h-24 rounded-xl border bg-slate-50 object-contain p-1">
+                        <button type="button" onclick="clearEquipmentModalImage()" class="text-xs text-red-600 hover:underline">ลบรูปที่เลือก</button>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-2 pt-3">
+                    <button type="button" onclick="closeAddEquipmentModal()" class="px-4 py-2 rounded-xl border text-slate-600">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 text-white font-semibold">บันทึกข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: ดูเอกสาร & พิกัด GPS ผู้ป่วย (ฝั่งเจ้าหน้าที่) ==================== -->
+    <div id="inspectModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-[60] p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl my-8">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-lg font-bold text-teal-800"><i class="fa-solid fa-map-location-dot mr-2"></i>ตรวจสอบหลักฐานและพิกัดบ้านผู้ป่วย</h3>
+                <button onclick="closeInspectModal()" class="text-slate-400 hover:text-slate-600 text-2xl">×</button>
+            </div>
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-700 mb-1">เอกสารแนบ (บัตร ปชช. / ใบรับรองแพทย์):</p>
+                        <img id="inspectDocImg" src="" alt="เอกสารแนบ" class="w-full h-56 object-contain bg-slate-100 rounded-xl border">
+                        <p id="inspectDocCaption" class="text-xs text-slate-500 mt-1"></p>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <p class="text-sm font-semibold text-slate-700">ตำแหน่งบ้านบนแผนที่ GPS:</p>
+                            <div class="flex gap-1">
+                                <button type="button" id="adminBtnStreet" onclick="setAdminMapLayer('street')" class="layer-btn-active border px-2 py-0.5 rounded text-xs font-medium">ถนน</button>
+                                <button type="button" id="adminBtnSatellite" onclick="setAdminMapLayer('satellite')" class="layer-btn-inactive border px-2 py-0.5 rounded text-xs font-medium">ดาวเทียม</button>
+                            </div>
+                        </div>
+                        <div id="adminMap" class="border border-slate-300"></div>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border text-sm space-y-1">
+                    <p><strong>ที่อยู่ผู้ยืม:</strong> <span id="inspectAddress"></span></p>
+                    <p><strong>อาการป่วย / หมายเหตุเพิ่มเติม:</strong> <span id="inspectSymptomNote" class="text-slate-700"></span></p>
+                    <p><strong>พิกัด GPS:</strong> <span id="inspectCoords" class="font-mono text-teal-700"></span></p>
+                </div>
+                <div class="flex justify-between items-center pt-2">
+                    <a id="googleMapsLink" href="#" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow">
+                        <i class="fa-solid fa-diamond-turn-right mr-1"></i> เปิดนำทางใน Google Maps
+                    </a>
+                    <button onclick="closeInspectModal()" class="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium">ปิดหน้าต่าง</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: เพิ่ม / แก้ไขเจ้าหน้าที่ ==================== -->
+    <div id="addStaffModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 id="staffModalTitle" class="text-lg font-bold text-slate-800">เพิ่มรายชื่อเจ้าหน้าที่อนามัย</h3>
+                <button onclick="closeAddStaffModal()" class="text-slate-400 hover:text-slate-600 text-2xl">×</button>
+            </div>
+            <form id="staffForm" onsubmit="handleSaveStaff(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ - นามสกุล เจ้าหน้าที่</label>
+                    <input type="text" id="newStaffName" required placeholder="เช่น นางสาวพิมพ์ชนก สุขใจ" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ตำแหน่ง</label>
+                    <input type="text" id="newStaffPosition" required value="เจ้าหน้าที่สาธารณสุข อนามัยทับใต้" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อผู้ใช้เข้าสู่ระบบ (Username)</label>
+                    <input type="text" id="newStaffUsername" required placeholder="เช่น staff02" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">เบอร์โทรศัพท์ติดต่อ (9-10 หลัก)</label>
+                    <input type="tel" id="newStaffPhone" maxlength="10" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน <span id="newStaffPwdHint" class="text-xs text-slate-400">(กำหนดรหัสผ่านได้ตามต้องการ)</span></label>
+                    <div class="relative">
+                        <input type="password" id="newStaffPassword" required placeholder="กรอกรหัสผ่านที่ต้องการกำหนด" class="w-full px-3 py-2 pr-10 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                        <button type="button" onclick="togglePasswordVisibility('newStaffPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-base hover:scale-110 transition" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-2 pt-3">
+                    <button type="button" onclick="closeAddStaffModal()" class="px-4 py-2 rounded-xl border text-slate-600">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 text-white font-semibold">บันทึกเจ้าหน้าที่</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: แก้ไขข้อมูลผู้ยืม (ฝั่งเจ้าหน้าที่) ==================== -->
+    <div id="editBorrowerModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-lg font-bold text-slate-800">แก้ไขข้อมูลผู้ยืม</h3>
+                <button onclick="closeEditBorrowerModal()" class="text-slate-400 hover:text-slate-600 text-2xl">×</button>
+            </div>
+            <form onsubmit="handleSaveBorrower(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">เบอร์โทรศัพท์ (Username)</label>
+                    <input type="text" id="editBorrowerUsername" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono cursor-not-allowed">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ - นามสกุล</label>
+                    <input type="text" id="editBorrowerFullname" required class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">เลขบัตรประชาชน (13 หลัก)</label>
+                    <input type="text" id="editBorrowerIdCard" maxlength="13" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500 font-mono">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ที่อยู่ปัจจุบัน</label>
+                    <textarea id="editBorrowerAddress" rows="2" required class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500 text-sm"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ตั้งรหัสผ่านใหม่ (เว้นว่างไว้หากไม่เปลี่ยน)</label>
+                    <input type="password" id="editBorrowerNewPassword" minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div class="flex justify-end space-x-2 pt-3">
+                    <button type="button" onclick="closeEditBorrowerModal()" class="px-4 py-2 rounded-xl border text-slate-600">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 text-white font-semibold">บันทึกการเปลี่ยนแปลง</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 6: แก้ไขข้อมูลส่วนตัว / เปลี่ยนรหัสผ่าน ==================== -->
+    <div id="profileModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl my-8">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-lg font-bold text-teal-800"><i class="fa-solid fa-user-gear mr-2"></i>ข้อมูลส่วนตัว & เปลี่ยนรหัสผ่าน</h3>
+                <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-600 text-2xl">×</button>
+            </div>
+            <form onsubmit="handleSaveProfile(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อผู้ใช้ / เบอร์โทรเข้าสู่ระบบ</label>
+                    <input type="text" id="profileUsername" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono cursor-not-allowed">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ - นามสกุล</label>
+                    <input type="text" id="profileFullname" required class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+
+                <div id="profileCitizenFields" class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">เลขบัตรประจำตัวประชาชน (13 หลัก)</label>
+                        <input type="text" id="profileIdCard" maxlength="13" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">ที่อยู่ปัจจุบัน</label>
+                        <textarea id="profileAddress" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500 text-sm"></textarea>
+                    </div>
+                </div>
+
+                <div id="profileStaffFields" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">ตำแหน่ง</label>
+                        <input type="text" id="profilePosition" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">เบอร์โทรศัพท์ติดต่อ</label>
+                        <input type="tel" id="profilePhone" maxlength="10" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500 font-mono">
+                    </div>
+                </div>
+
+                <div class="border-t pt-3 space-y-2.5">
+                    <p class="text-xs font-semibold text-slate-600">เปลี่ยนรหัสผ่าน (เว้นว่างไว้หากไม่ต้องการเปลี่ยน)</p>
+                    <input type="password" id="profileCurrentPassword" placeholder="รหัสผ่านเดิม" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                    <input type="password" id="profileNewPassword" placeholder="รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                    <input type="password" id="profileConfirmPassword" placeholder="ยืนยันรหัสผ่านใหม่" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3">
+                    <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl border text-slate-600">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 text-white font-semibold">บันทึกข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 7: ดูหลังบ้านแบบ Excel / Google Sheets ==================== -->
+    <div id="sheetPreviewModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-6xl w-full p-6 shadow-2xl my-8 max-h-[90vh] flex flex-col">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 mb-4 gap-3">
+                <div>
+                    <h3 class="text-lg sm:text-xl font-bold text-emerald-800">
+                        <i class="fa-solid fa-table mr-2"></i>มุมมองข้อมูลหลังบ้าน (สไตล์ Excel / Google Sheets)
+                    </h3>
+                    <p class="text-xs text-slate-500">สามารถก๊อปปี้ตารางไปวางใน Google Sheets ได้ทันที หรือดาวน์โหลดเป็นไฟล์ .CSV เพื่อเปิดใน Excel</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="copySheetToClipboard()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow">
+                        <i class="fa-solid fa-copy mr-1"></i> ก๊อปปี้ไปวาง Google Sheets
+                    </button>
+                    <button onclick="exportAllToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow">
+                        <i class="fa-solid fa-file-excel mr-1"></i> โหลดไฟล์ Excel (.CSV)
+                    </button>
+                    <button onclick="closeSheetPreviewModal()" class="text-slate-400 hover:text-slate-600 text-2xl px-2">×</button>
+                </div>
+            </div>
+
+            <div class="overflow-auto flex-grow border border-slate-300 rounded-xl custom-scroll">
+                <table id="spreadsheetPreviewTable" class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-emerald-700 text-white sticky top-0">
+                        <tr>
+                            <th class="p-2.5 border border-emerald-800">รหัสคำขอ</th>
+                            <th class="p-2.5 border border-emerald-800">ชื่อ-นามสกุล ผู้ยืม</th>
+                            <th class="p-2.5 border border-emerald-800">เบอร์โทร</th>
+                            <th class="p-2.5 border border-emerald-800">รหัสอุปกรณ์</th>
+                            <th class="p-2.5 border border-emerald-800">ชื่ออุปกรณ์</th>
+                            <th class="p-2.5 border border-emerald-800">วันที่ยืม</th>
+                            <th class="p-2.5 border border-emerald-800">วันที่คืน</th>
+                            <th class="p-2.5 border border-emerald-800">สถานะ</th>
+                            <th class="p-2.5 border border-emerald-800">อาการป่วย/หมายเหตุ</th>
+                            <th class="p-2.5 border border-emerald-800">ที่อยู่</th>
+                            <th class="p-2.5 border border-emerald-800">พิกัด Lat,Lng</th>
+                        </tr>
+                    </thead>
+                    <tbody id="spreadsheetBody" class="divide-y divide-slate-200 bg-white">
+                        <!-- Render ผ่าน JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 8: พิมพ์ใบขอยืมอุปกรณ์ทางการแพทย์ ==================== -->
+    <div id="printSlipModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-3 sm:p-5">
+        <div id="printSlipCard" class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center gap-3 border-b border-slate-200 px-5 py-3.5 bg-white shrink-0 no-print">
+                <h3 id="printModalTitle" class="text-base sm:text-lg font-bold text-teal-800 truncate"><i class="fa-solid fa-print mr-2"></i>ใบขอยืมอุปกรณ์ทางการแพทย์</h3>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="window.print()" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i>
+                        <span>สั่งพิมพ์ / บันทึก PDF</span>
+                    </button>
+                    <button onclick="closePrintSlipModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xl font-bold transition" title="ปิดหน้าต่าง">×</button>
+                </div>
+            </div>
+
+            <div id="printSlipScrollBody" class="overflow-y-auto flex-1 p-4 sm:p-6 custom-scroll">
+                <div id="printSlipArea" class="border border-slate-300 rounded-xl p-5 sm:p-6 bg-white space-y-5 text-sm">
+                <div class="text-center border-b border-slate-300 pb-4">
+                    <!-- ตรากระทรวงสาธารณสุข / อนามัย -->
+                    <div class="flex justify-center mb-2.5">
+                        <img
+                            src="https://upload.wikimedia.org/wikipedia/commons/f/f9/%E0%B8%95%E0%B8%A3%E0%B8%B2%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B8%A3%E0%B8%A7%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%98%E0%B8%B2%E0%B8%A3%E0%B8%93%E0%B8%AA%E0%B8%B8%E0%B8%82%E0%B9%83%E0%B8%AB%E0%B8%A1%E0%B9%88.png"
+                            alt="ตรากระทรวงสาธารณสุข"
+                            class="w-20 h-20 object-contain"
+                            onerror="this.classList.add('hidden'); document.getElementById('slipFallbackEmblem').classList.remove('hidden');"
+                        >
+                        <svg id="slipFallbackEmblem" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="w-20 h-20 hidden" role="img" aria-label="ตราอนามัย รพ.สต. ทับใต้">
+                            <defs>
+                                <linearGradient id="sealBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#0f766e" />
+                                    <stop offset="100%" stop-color="#065f46" />
+                                </linearGradient>
+                                <linearGradient id="goldAccent" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stop-color="#fbbf24" />
+                                    <stop offset="100%" stop-color="#d97706" />
+                                </linearGradient>
+                            </defs>
+                            <!-- วงกลมตราประทับด้านนอก -->
+                            <circle cx="60" cy="60" r="56" fill="url(#sealBg)" stroke="url(#goldAccent)" stroke-width="3" />
+                            <circle cx="60" cy="60" r="49" fill="none" stroke="#a7f3d0" stroke-width="1" stroke-dasharray="2 2" />
+                            <circle cx="60" cy="60" r="43" fill="#ffffff" stroke="url(#goldAccent)" stroke-width="2" />
+
+                            <!-- ช่อชัยพฤกษ์ซ้าย-ขวา -->
+                            <path d="M27 68 C24 54, 29 41, 40 34" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" />
+                            <path d="M26 60 L21 57 M27 52 L22 49 M30 45 L26 41 M35 39 L32 34" stroke="#0f766e" stroke-width="2" stroke-linecap="round" />
+                            <path d="M93 68 C96 54, 91 41, 80 34" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" />
+                            <path d="M94 60 L99 57 M93 52 L98 49 M90 45 L94 41 M85 39 L88 34" stroke="#0f766e" stroke-width="2" stroke-linecap="round" />
+
+                            <!-- ปีกนกซ้าย-ขวา -->
+                            <path d="M58 46 C46 42, 34 45, 29 51 C36 51, 44 51, 52 54 C41 53, 34 55, 32 59 C40 58, 48 58, 56 60 Z" fill="url(#goldAccent)" />
+                            <path d="M62 46 C74 42, 86 45, 91 51 C84 51, 76 51, 68 54 C79 53, 86 55, 88 59 C80 58, 72 58, 64 60 Z" fill="url(#goldAccent)" />
+
+                            <!-- คบเพลิงและเปลวไฟ -->
+                            <path d="M60 22 C63 26, 65 30, 62 34 C61 35, 59 35, 58 34 C55 30, 57 26, 60 22 Z" fill="#f59e0b" />
+                            <rect x="57.5" y="36" width="5" height="52" rx="2.5" fill="#0f766e" />
+                            <rect x="54.5" y="36" width="11" height="4" rx="2" fill="url(#goldAccent)" />
+
+                            <!-- งูพันคบเพลิง -->
+                            <path d="M60 44 C51 47, 51 54, 60 57 C69 60, 69 67, 60 70 C52 73, 53 79, 60 82" fill="none" stroke="#047857" stroke-width="3.2" stroke-linecap="round" />
+                            <circle cx="57" cy="43.5" r="2.2" fill="#047857" />
+
+                            <!-- ริบบิ้นข้อความด้านล่างในตรา -->
+                            <path d="M32 84 Q60 95 88 84 L85 93 Q60 103 35 93 Z" fill="#0f766e" stroke="#fbbf24" stroke-width="1" />
+                            <text x="60" y="92.5" text-anchor="middle" font-family="Prompt, sans-serif" font-size="8.5" font-weight="700" fill="#ffffff">รพ.สต. ทับใต้</text>
+                        </svg>
+                    </div>
+                    <h4 id="slipDocHeading" class="text-lg font-bold text-slate-900">ใบขอยืมอุปกรณ์ทางการแพทย์</h4>
+                    <p class="text-xs text-slate-700 mt-0.5">โรงพยาบาลส่งเสริมสุขภาพตำบลทับใต้ (รพ.สต. ทับใต้) อำเภอหัวหิน จังหวัดประจวบคีรีขันธ์</p>
+                    <p class="text-xs text-slate-500 mt-1">เลขที่เอกสาร: <span id="slipDocNo" class="font-mono font-semibold text-slate-800"></span></p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div><span class="text-slate-500">ชื่อ - นามสกุล ผู้ป่วย/ผู้ยืม:</span> <strong id="slipFullname" class="text-slate-900"></strong></div>
+                    <div><span class="text-slate-500">เลขบัตรประจำตัวประชาชน:</span> <strong id="slipIdCard" class="font-mono text-slate-900"></strong></div>
+                    <div><span class="text-slate-500">เบอร์โทรศัพท์ติดต่อ:</span> <strong id="slipPhone" class="font-mono text-slate-900"></strong></div>
+                    <div><span class="text-slate-500">พิกัด GPS บ้าน:</span> <span id="slipCoords" class="font-mono text-slate-800"></span></div>
+                </div>
+
+                <div class="text-xs sm:text-sm bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
+                    <div>
+                        <span class="text-slate-500">ที่อยู่ปัจจุบัน:</span>
+                        <p id="slipAddress" class="font-medium text-slate-900 mt-0.5"></p>
+                    </div>
+                    <div class="border-t border-slate-200 pt-1.5">
+                        <span class="text-slate-500">อาการป่วย / หมายเหตุเพิ่มเติม:</span>
+                        <p id="slipSymptomNote" class="font-medium text-slate-900 mt-0.5"></p>
+                    </div>
+                </div>
+
+                <div class="border border-slate-300 rounded-lg overflow-hidden">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-300">
+                                <th class="p-2.5">รหัสอุปกรณ์</th>
+                                <th class="p-2.5">รายการอุปกรณ์ที่ยืม</th>
+                                <th class="p-2.5">วันที่ยืม</th>
+                                <th class="p-2.5">วันที่กำหนดคืน</th>
+                                <th class="p-2.5">สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="slipItemsBody">
+                            <!-- Render ผ่าน JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="grid grid-cols-2 gap-6 pt-8 text-center text-xs text-slate-700">
+                    <div>
+                        <p class="mb-8">ลงชื่อ .................................................. ผู้ขอยืม / ญาติผู้ดูแล</p>
+                        <p>( <span id="slipSignBorrower"></span> )</p>
+                    </div>
+                    <div>
+                        <p class="mb-8">ลงชื่อ .................................................. เจ้าหน้าที่ผู้รับเรื่อง/ส่งมอบ</p>
+                        <p>( เจ้าหน้าที่ รพ.สต. ทับใต้ )</p>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 9: แผนที่ตำแหน่งบ้านผู้ยืมอุปกรณ์ทั้งหมด ==================== -->
+    <div id="allBorrowersMapModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-3 sm:p-5 no-print">
+        <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 px-5 py-3.5 bg-white shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <h3 class="text-base sm:text-lg font-bold text-indigo-900 truncate">
+                        <i class="fa-solid fa-map-location-dot text-indigo-600 mr-1.5"></i>แผนที่ตำแหน่งบ้านผู้ยืมอุปกรณ์ทั้งหมด
+                    </h3>
+                    <span id="allBorrowersMapCount" class="bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0">0 จุด</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button type="button" id="allMapBtnStreet" onclick="setAllBorrowersMapLayer('street')" class="layer-btn-active border px-2.5 py-1 rounded-lg text-xs font-semibold transition">ถนน</button>
+                        <button type="button" id="allMapBtnSatellite" onclick="setAllBorrowersMapLayer('satellite')" class="layer-btn-inactive border px-2.5 py-1 rounded-lg text-xs font-semibold transition">ดาวเทียม</button>
+                    </div>
+                    <button onclick="closeAllBorrowersMapModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xl font-bold transition" title="ปิดหน้าต่าง">×</button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto flex-1 custom-scroll">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div id="allBorrowersMapFilterBar" class="flex flex-wrap items-center gap-2">
+                        <button type="button" data-cat="all" onclick="filterAllBorrowersMap('all')" class="cat-pill-active border px-3 py-1 rounded-full text-xs font-semibold transition">
+                            ทั้งหมด (<span id="mapCountAll">0</span>)
+                        </button>
+                        <button type="button" data-cat="bed" onclick="filterAllBorrowersMap('bed')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm inline-block"></span>
+                            เตียงผู้ป่วย (<span id="mapCountBed">0</span>)
+                        </button>
+                        <button type="button" data-cat="walker" onclick="filterAllBorrowersMap('walker')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-purple-600 border border-white shadow-sm inline-block"></span>
+                            ไม้เท้า (<span id="mapCountWalker">0</span>)
+                        </button>
+                        <button type="button" data-cat="oxygen" onclick="filterAllBorrowersMap('oxygen')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-pink-500 border border-white shadow-sm inline-block"></span>
+                            ถังออกซิเจน (<span id="mapCountOxygen">0</span>)
+                        </button>
+                        <button type="button" data-cat="wheelchair" onclick="filterAllBorrowersMap('wheelchair')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-sky-500 border border-white shadow-sm inline-block"></span>
+                            วีลแชร์ (<span id="mapCountWheelchair">0</span>)
+                        </button>
+                        <button type="button" data-cat="other" onclick="filterAllBorrowersMap('other')" class="cat-pill-inactive border px-3 py-1 rounded-full text-xs font-medium transition inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-teal-500 border border-white shadow-sm inline-block"></span>
+                            อื่นๆ (<span id="mapCountOther">0</span>)
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 shrink-0">จิ้มที่จุดสีบนแผนที่เพื่อดูรายละเอียดและขอเส้นทางไปบ้าน</p>
+                </div>
+
+                <div id="allBorrowersMap" class="border border-slate-300 shadow-inner"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/seed.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/notifications.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/citizen.js"></script>
+    <script src="js/staff.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
