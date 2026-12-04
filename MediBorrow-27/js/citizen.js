@@ -481,7 +481,7 @@ function previewDocument(event) {
     reader.onload = function (e) {
         const img = new Image();
         img.onload = function () {
-            const maxWidth = 1000;
+            const maxWidth = 760;
             let width = img.width;
             let height = img.height;
             if (width > maxWidth) {
@@ -493,7 +493,7 @@ function previewDocument(event) {
             canvas.height = height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
-            uploadedDocBase64 = canvas.toDataURL('image/jpeg', 0.78);
+            uploadedDocBase64 = canvas.toDataURL('image/jpeg', 0.68);
             document.getElementById('docPreviewImg').src = uploadedDocBase64;
             document.getElementById('docPreviewContainer').classList.remove('hidden');
         };

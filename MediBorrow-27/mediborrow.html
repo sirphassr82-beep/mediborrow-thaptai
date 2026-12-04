@@ -28,28 +28,34 @@
                     </div>
                 </div>
 
-                <div id="navCenterBadge" class="hidden xl:inline-flex items-center whitespace-nowrap shrink-0 bg-teal-800/80 border border-teal-500/40 px-3.5 py-1 rounded-full text-xs text-teal-100">
+                <div id="navCenterBadge" class="hidden 2xl:inline-flex items-center whitespace-nowrap shrink-0 bg-teal-800/80 border border-teal-500/40 px-3.5 py-1 rounded-full text-xs text-teal-100">
                     <i class="fa-solid fa-circle-check text-emerald-300 mr-1.5"></i>
                     <span id="navCenterBadgeText">ระบบยืม-คืนอุปกรณ์ทางการแพทย์ • รพ.สต. ทับใต้</span>
                 </div>
 
-                <div id="navUserSection" class="hidden items-center space-x-2 sm:space-x-2.5 shrink-0">
-                    <div class="text-right min-w-0">
-                        <div class="text-xs sm:text-sm font-semibold leading-tight whitespace-nowrap">
-                            สวัสดี, <span id="userGreeting" class="inline-block max-w-[140px] sm:max-w-[190px] truncate align-bottom">ผู้ใช้งาน</span>
+                <div class="flex items-center space-x-2 shrink-0">
+                    <button id="navCloudBtn" onclick="openCloudSyncModal()" class="bg-teal-800/80 hover:bg-teal-700 border border-teal-400/40 text-teal-100 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5" title="ตั้งค่าซิงค์ข้อมูลข้ามเครื่อง">
+                        <i class="fa-solid fa-cloud"></i><span id="navCloudText" class="hidden md:inline">เฉพาะเครื่องนี้</span>
+                    </button>
+
+                    <div id="navUserSection" class="hidden items-center space-x-2 shrink-0">
+                        <div class="text-right min-w-0">
+                            <div class="text-xs sm:text-sm font-semibold leading-tight whitespace-nowrap">
+                                สวัสดี, <span id="userGreeting" class="inline-block max-w-[110px] sm:max-w-[150px] truncate align-bottom">ผู้ใช้งาน</span>
+                            </div>
+                            <div class="text-[11px] text-teal-200" id="userRoleBadge">ผู้ยืม</div>
                         </div>
-                        <div class="text-[11px] text-teal-200" id="userRoleBadge">ผู้ยืม</div>
+                        <button id="navNotifyBtn" onclick="openNotificationSettingsModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition flex items-center relative" title="ตั้งค่าและทดสอบการแจ้งเตือนบนอุปกรณ์">
+                            <span id="navNotifyDot" class="w-2 h-2 rounded-full bg-white animate-ping mr-1.5 hidden sm:inline-block"></span>
+                            <i class="fa-solid fa-bell sm:mr-1.5"></i><span id="navNotifyText" class="hidden sm:inline">เปิดแจ้งเตือน</span>
+                        </button>
+                        <button onclick="openProfileModal()" class="bg-teal-600 hover:bg-teal-500 border border-teal-400/50 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center" title="แก้ไขข้อมูลส่วนตัว / รหัสผ่าน">
+                            <i class="fa-solid fa-user-gear sm:mr-1.5"></i><span class="hidden sm:inline">ข้อมูลส่วนตัว</span>
+                        </button>
+                        <button onclick="logout()" class="bg-teal-800 hover:bg-teal-900 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center" title="ออกจากระบบ">
+                            <i class="fa-solid fa-right-from-bracket sm:mr-1.5"></i><span class="hidden sm:inline">ออกจากระบบ</span>
+                        </button>
                     </div>
-                    <button id="navNotifyBtn" onclick="openNotificationSettingsModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition flex items-center relative" title="ตั้งค่าและทดสอบการแจ้งเตือนบนอุปกรณ์">
-                        <span id="navNotifyDot" class="w-2 h-2 rounded-full bg-white animate-ping mr-1.5 hidden sm:inline-block"></span>
-                        <i class="fa-solid fa-bell sm:mr-1.5"></i><span id="navNotifyText" class="hidden sm:inline">เปิดแจ้งเตือน</span>
-                    </button>
-                    <button onclick="openProfileModal()" class="bg-teal-600 hover:bg-teal-500 border border-teal-400/50 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center" title="แก้ไขข้อมูลส่วนตัว / รหัสผ่าน">
-                        <i class="fa-solid fa-user-gear sm:mr-1.5"></i><span class="hidden sm:inline">ข้อมูลส่วนตัว</span>
-                    </button>
-                    <button onclick="logout()" class="bg-teal-800 hover:bg-teal-900 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center" title="ออกจากระบบ">
-                        <i class="fa-solid fa-right-from-bracket sm:mr-1.5"></i><span class="hidden sm:inline">ออกจากระบบ</span>
-                    </button>
                 </div>
             </div>
         </div>
@@ -203,6 +209,12 @@
                             <div class="flex justify-between items-center bg-white/80 px-3 py-2 rounded-xl border border-slate-100">
                                 <span>🛡️ เจ้าหน้าที่: <b>ศิรภัสสร.55</b> / รหัส: <b>123</b></span>
                                 <button type="button" onclick="quickFill('staff')" class="text-teal-700 bg-teal-50 hover:bg-teal-100 px-2.5 py-1 rounded-lg font-medium transition">✨ เติมอัตโนมัติ</button>
+                            </div>
+                            <div class="flex justify-between items-center pt-1">
+                                <span class="text-[11px] text-slate-500">☁️ ใช้งาน 2 เครื่องพร้อมกัน (คนไข้ + เจ้าหน้าที่):</span>
+                                <button id="loginCloudBtn" type="button" onclick="openCloudSyncModal()" class="bg-teal-800/80 hover:bg-teal-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-cloud"></i><span id="loginCloudText">เฉพาะเครื่องนี้</span>
+                                </button>
                             </div>
                         </div>
                     </form>
@@ -1280,6 +1292,7 @@
     <!-- Scripts -->
     <script src="js/seed.js"></script>
     <script src="js/db.js"></script>
+    <script src="js/cloud.js"></script>
     <script src="js/notifications.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/citizen.js"></script>

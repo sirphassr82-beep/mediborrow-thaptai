@@ -6,6 +6,7 @@ const EVENT_PING_KEY = 'thaptai_last_event_v13';
 let notifyChannel = null;
 let staffPollTimer = null;
 let citizenOverdueTimer = null;
+let lastStaffStorageSnapshot = '';
 
 try {
     if (typeof BroadcastChannel !== 'undefined') {
@@ -306,14 +307,32 @@ function saveSeenStaffReqIds(ids) {
     }
 }
 
+function buildStaffStorageSnapshot() {
+    try {
+        return [
+            localStorage.getItem(STORAGE_KEYS.EQUIPMENTS) || '',
+            localStorage.getItem(STORAGE_KEYS.REQUESTS) || '',
+            localStorage.getItem(STORAGE_KEYS.USERS) || ''
+        ].join('|');
+    } catch (_) {
+        return '';
+    }
+}
+
 function syncAndCheckStaffAlerts(isLiveUpdate = false) {
     if (!currentUser || currentUser.role !== 'staff') return;
 
+    const currentSnapshot = buildStaffStorageSnapshot();
     if (isLiveUpdate) {
+        if (currentSnapshot === lastStaffStorageSnapshot) {
+            return;
+        }
         equipments = loadJSONFromStorage(STORAGE_KEYS.EQUIPMENTS, LEGACY_KEYS.EQUIPMENTS, equipments);
         requests = loadJSONFromStorage(STORAGE_KEYS.REQUESTS, LEGACY_KEYS.REQUESTS, requests);
+        users = loadJSONFromStorage(STORAGE_KEYS.USERS, LEGACY_KEYS.USERS, users);
         renderStaffView();
     }
+    lastStaffStorageSnapshot = currentSnapshot;
 
     const pendingReqs = requests.filter(r => r.status === 'pending');
     if (pendingReqs.length === 0) return;

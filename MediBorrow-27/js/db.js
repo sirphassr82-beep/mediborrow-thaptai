@@ -49,6 +49,9 @@ async function saveMediaToIDB(key, dataUrl) {
     if (!dataUrl.startsWith('data:image/jpeg') && !dataUrl.startsWith('data:image/png') && !dataUrl.startsWith('data:image/webp')) {
         return dataUrl;
     }
+    if (typeof isCloudSyncEnabled === 'function' && isCloudSyncEnabled()) {
+        return dataUrl;
+    }
 
     mediaCache.set(`idb:${key}`, dataUrl);
     const db = await openMediaDB();
@@ -184,6 +187,9 @@ function saveData() {
         } else {
             localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
         }
+        if (typeof scheduleCloudPush === 'function') {
+            scheduleCloudPush();
+        }
     } catch (err) {
         Swal.fire(
             'พื้นที่เก็บข้อมูลเต็ม',
@@ -195,6 +201,9 @@ function saveData() {
 
 // ย้ายรูป Base64 ขนาดใหญ่ใน localStorage เดิมเข้าไปเก็บใน IndexedDB อัตโนมัติ
 async function migrateInlineImagesToIDB() {
+    if (typeof isCloudSyncEnabled === 'function' && isCloudSyncEnabled()) {
+        return;
+    }
     let changed = false;
 
     for (const eq of equipments) {

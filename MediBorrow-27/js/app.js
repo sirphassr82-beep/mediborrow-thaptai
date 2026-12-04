@@ -53,4 +53,7 @@ function initApp() {
 document.addEventListener('DOMContentLoaded', async () => {
     await migrateInlineImagesToIDB();
     initApp();
+    if (typeof startCloudSync === 'function') {
+        startCloudSync();
+    }
 });
