@@ -17,14 +17,14 @@
     <!-- Navbar -->
     <nav class="bg-teal-700 text-white shadow-lg sticky top-0 z-40 no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16 items-center gap-3">
-                <div class="flex items-center space-x-3 shrink-0">
+            <div class="flex justify-between h-16 items-center gap-2">
+                <div class="flex items-center space-x-2.5 shrink-0">
                     <div class="bg-white text-teal-700 p-2 rounded-xl shadow">
                         <i class="fa-solid fa-heart-pulse text-xl"></i>
                     </div>
                     <div>
                         <span class="font-bold text-lg sm:text-xl tracking-wide">MediBorrow</span>
-                        <span class="hidden md:inline-block text-xs bg-teal-800 text-teal-100 px-2.5 py-0.5 rounded-full ml-2">รพ.สต. ทับใต้ อ.หัวหิน</span>
+                        <span class="hidden xl:inline-block text-xs bg-teal-800 text-teal-100 px-2.5 py-0.5 rounded-full ml-2">รพ.สต. ทับใต้ อ.หัวหิน</span>
                     </div>
                 </div>
 
@@ -33,27 +33,27 @@
                     <span id="navCenterBadgeText">ระบบยืม-คืนอุปกรณ์ทางการแพทย์ • รพ.สต. ทับใต้</span>
                 </div>
 
-                <div class="flex items-center space-x-2 shrink-0">
-                    <button id="navCloudBtn" onclick="openCloudSyncModal()" class="bg-teal-800/80 hover:bg-teal-700 border border-teal-400/40 text-teal-100 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5" title="ตั้งค่าซิงค์ข้อมูลข้ามเครื่อง">
-                        <i class="fa-solid fa-cloud"></i><span id="navCloudText" class="hidden md:inline">เฉพาะเครื่องนี้</span>
+                <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+                    <button id="navCloudBtn" onclick="openCloudSyncModal()" class="bg-teal-800/80 hover:bg-teal-700 border border-teal-400/40 text-teal-100 px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0" title="ตั้งค่าซิงค์ข้อมูลข้ามเครื่อง">
+                        <i class="fa-solid fa-cloud"></i><span id="navCloudText" class="hidden sm:inline">เฉพาะเครื่องนี้</span>
                     </button>
 
-                    <div id="navUserSection" class="hidden items-center space-x-2 shrink-0">
-                        <div class="text-right min-w-0">
-                            <div class="text-xs sm:text-sm font-semibold leading-tight whitespace-nowrap">
-                                สวัสดี, <span id="userGreeting" class="inline-block max-w-[110px] sm:max-w-[150px] truncate align-bottom">ผู้ใช้งาน</span>
+                    <div id="navUserSection" class="hidden items-center space-x-1.5 sm:space-x-2 shrink-0">
+                        <div class="text-right min-w-0 hidden sm:block">
+                            <div class="text-xs font-semibold leading-tight whitespace-nowrap">
+                                สวัสดี, <span id="userGreeting" class="inline-block max-w-[90px] lg:max-w-[130px] xl:max-w-[160px] truncate align-bottom">ผู้ใช้งาน</span>
                             </div>
                             <div class="text-[11px] text-teal-200" id="userRoleBadge">ผู้ยืม</div>
                         </div>
-                        <button id="navNotifyBtn" onclick="openNotificationSettingsModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition flex items-center relative" title="ตั้งค่าและทดสอบการแจ้งเตือนบนอุปกรณ์">
-                            <span id="navNotifyDot" class="w-2 h-2 rounded-full bg-white animate-ping mr-1.5 hidden sm:inline-block"></span>
-                            <i class="fa-solid fa-bell sm:mr-1.5"></i><span id="navNotifyText" class="hidden sm:inline">เปิดแจ้งเตือน</span>
+                        <button id="navNotifyBtn" onclick="openNotificationSettingsModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition flex items-center relative shrink-0" title="ตั้งค่าและทดสอบการแจ้งเตือนบนอุปกรณ์">
+                            <span id="navNotifyDot" class="w-2 h-2 rounded-full bg-white animate-ping mr-1.5 hidden lg:inline-block"></span>
+                            <i class="fa-solid fa-bell lg:mr-1.5"></i><span id="navNotifyText" class="hidden lg:inline">เปิดแจ้งเตือน</span>
                         </button>
-                        <button onclick="openProfileModal()" class="bg-teal-600 hover:bg-teal-500 border border-teal-400/50 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center" title="แก้ไขข้อมูลส่วนตัว / รหัสผ่าน">
-                            <i class="fa-solid fa-user-gear sm:mr-1.5"></i><span class="hidden sm:inline">ข้อมูลส่วนตัว</span>
+                        <button onclick="openProfileModal()" class="bg-teal-600 hover:bg-teal-500 border border-teal-400/50 text-white px-2.5 py-1.5 rounded-lg text-xs transition flex items-center shrink-0" title="แก้ไขข้อมูลส่วนตัว / รหัสผ่าน">
+                            <i class="fa-solid fa-user-gear lg:mr-1.5"></i><span class="hidden lg:inline">ข้อมูลส่วนตัว</span>
                         </button>
-                        <button onclick="logout()" class="bg-teal-800 hover:bg-teal-900 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center" title="ออกจากระบบ">
-                            <i class="fa-solid fa-right-from-bracket sm:mr-1.5"></i><span class="hidden sm:inline">ออกจากระบบ</span>
+                        <button onclick="logout()" class="bg-teal-800 hover:bg-teal-900 text-white px-2.5 py-1.5 rounded-lg text-xs transition flex items-center shrink-0" title="ออกจากระบบ">
+                            <i class="fa-solid fa-right-from-bracket lg:mr-1.5"></i><span class="hidden lg:inline">ออกจากระบบ</span>
                         </button>
                     </div>
                 </div>
