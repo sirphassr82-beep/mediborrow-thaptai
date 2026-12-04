@@ -3,7 +3,7 @@
 // 1. สร้าง Firebase Project ฟรี -> Realtime Database -> เลือกโหมด Test Mode
 // 2. คัดลอก URL เช่น https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app
 // 3. นำมาวางแทนค่า '' ในตัวแปร DEFAULT_CLOUD_DB_URL ด้านล่าง แล้วอัปโหลดขึ้น GitHub
-const DEFAULT_CLOUD_DB_URL = '';
+const DEFAULT_CLOUD_DB_URL = 'https://mediborrow-thaptai-default-rtdb.asia-southeast1.firebasedatabase.app';
 const CLOUD_URL_STORAGE_KEY = 'thaptai_cloud_db_url_v1';
 const CLOUD_ROOT_PATH = 'mediborrow_v13';
 
