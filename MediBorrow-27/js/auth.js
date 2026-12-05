@@ -8,13 +8,13 @@ function switchAuthTab(tab) {
     if (tab === 'login') {
         loginForm.classList.remove('hidden');
         registerForm.classList.add('hidden');
-        tabLogin.className = "w-1/2 py-3.5 text-center font-semibold text-teal-700 border-b-2 border-teal-600 bg-teal-50/70 transition";
-        tabRegister.className = "w-1/2 py-3.5 text-center font-semibold text-slate-500 hover:text-teal-600 transition";
+        tabLogin.className = "w-1/2 py-3.5 text-center font-semibold text-teal-700 border-b-2 border-teal-600 bg-gradient-to-b from-teal-50/80 to-white transition";
+        tabRegister.className = "w-1/2 py-3.5 text-center font-semibold text-slate-500 hover:text-teal-600 hover:bg-slate-50/70 transition";
     } else {
         loginForm.classList.add('hidden');
         registerForm.classList.remove('hidden');
-        tabRegister.className = "w-1/2 py-3.5 text-center font-semibold text-teal-700 border-b-2 border-teal-600 bg-teal-50/70 transition";
-        tabLogin.className = "w-1/2 py-3.5 text-center font-semibold text-slate-500 hover:text-teal-600 transition";
+        tabRegister.className = "w-1/2 py-3.5 text-center font-semibold text-teal-700 border-b-2 border-teal-600 bg-gradient-to-b from-teal-50/80 to-white transition";
+        tabLogin.className = "w-1/2 py-3.5 text-center font-semibold text-slate-500 hover:text-teal-600 hover:bg-slate-50/70 transition";
     }
 }
 

@@ -174,20 +174,20 @@ function renderStaffRequestsTable() {
             const rejectText = r.rejectReason ? `<div class="text-xs text-red-600 mt-1">เหตุผล: ${escapeHTML(r.rejectReason)}</div>` : '';
 
             return `
-                <tr class="hover:bg-slate-50 ${overdue ? 'bg-red-50/40' : ''}">
+                <tr class="hover:bg-teal-50/30 transition-colors ${overdue ? 'bg-red-50/40' : ''}">
                     <td class="p-4">
                         <div class="font-semibold text-slate-800">${escapeHTML(r.fullname)}</div>
                         <div class="text-xs text-slate-500">โทร: ${escapeHTML(r.username)}</div>
                     </td>
                     <td class="p-4">
-                        <div class="font-medium">${escapeHTML(r.equipName)}</div>
-                        <span class="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded">${escapeHTML(r.equipCode)}</span>
+                        <div class="font-semibold text-slate-800">${escapeHTML(r.equipName)}</div>
+                        <span class="inline-block mt-0.5 text-[11px] font-mono bg-slate-100 border border-slate-200/80 text-slate-700 px-2 py-0.5 rounded-md">${escapeHTML(r.equipCode)}</span>
                         ${noteText}
                         ${rejectText}
                     </td>
-                    <td class="p-4 text-xs font-mono">${escapeHTML(r.startDate)} <br>ถึง ${escapeHTML(r.endDate)}</td>
+                    <td class="p-4 text-xs font-mono text-slate-600">${escapeHTML(r.startDate)} <br>ถึง ${escapeHTML(r.endDate)}</td>
                     <td class="p-4">
-                        <button onclick="inspectRequest(${r.id})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs font-medium">
+                        <button onclick="inspectRequest(${r.id})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition">
                             <i class="fa-solid fa-map-pin mr-1"></i> ดูเอกสาร & พิกัด GPS
                         </button>
                     </td>
@@ -195,7 +195,7 @@ function renderStaffRequestsTable() {
                     <td class="p-4 text-center">
                         <div class="flex flex-wrap justify-center gap-1.5">
                             ${actionButtons}
-                            <button onclick="openPrintRequestSlip(${r.id})" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                            <button onclick="openPrintRequestSlip(${r.id})" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold transition">
                                 <i class="fa-solid fa-print mr-1"></i> พิมพ์ใบขอยืม
                             </button>
                         </div>
@@ -238,13 +238,13 @@ function renderStaffEquipmentTable() {
                 : `<div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0"><i class="fa-solid ${getCategoryIcon(eq.category)} text-sm"></i></div>`;
 
             return `
-                <tr class="hover:bg-slate-50">
+                <tr class="hover:bg-teal-50/30 transition-colors">
                     <td class="p-4 font-mono font-semibold text-slate-700">${escapeHTML(eq.code)}</td>
                     <td class="p-4 font-medium text-slate-800">
                         <div class="flex items-center gap-3">
                             ${thumbHtml}
                             <div>
-                                <div>${escapeHTML(eq.name)}</div>
+                                <div class="font-semibold">${escapeHTML(eq.name)}</div>
                                 ${eq.note ? `<div class="text-xs text-slate-500">${escapeHTML(eq.note)}</div>` : ''}
                             </div>
                         </div>
@@ -381,43 +381,50 @@ function renderStaffUsersTable() {
         const iconClass = isAdminRole ? 'fa-shield-halved' : 'fa-award';
         const registeredDate = formatThaiShortDate(s.createdAt);
 
+        const topBarStyle = isAdminRole
+            ? 'from-indigo-500 to-violet-500'
+            : 'from-teal-500 to-emerald-500';
+
         return `
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col justify-between">
                 <div>
-                    <div class="flex justify-between items-start gap-3">
-                        <div class="min-w-0">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeStyle}">
-                                ${escapeHTML(positionLabel)}
-                            </span>
-                            <h4 class="text-base sm:text-lg font-bold text-slate-800 mt-2 leading-snug">
-                                ${escapeHTML(s.fullname)}
-                            </h4>
-                            <div class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5">
-                                <span>@ ${escapeHTML(s.username)}</span>
-                                ${isMe ? '<span class="bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full text-[10px] font-semibold">คุณ</span>' : ''}
+                    <div class="h-1 bg-gradient-to-r ${topBarStyle}"></div>
+                    <div class="p-5 pb-0">
+                        <div class="flex justify-between items-start gap-3">
+                            <div class="min-w-0">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeStyle}">
+                                    ${escapeHTML(positionLabel)}
+                                </span>
+                                <h4 class="text-base sm:text-lg font-bold text-slate-800 mt-2 leading-snug">
+                                    ${escapeHTML(s.fullname)}
+                                </h4>
+                                <div class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5">
+                                    <span>@ ${escapeHTML(s.username)}</span>
+                                    ${isMe ? '<span class="bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full text-[10px] font-semibold">คุณ</span>' : ''}
+                                </div>
+                            </div>
+                            <div class="w-11 h-11 rounded-2xl ${iconBoxStyle} flex items-center justify-center shrink-0 shadow-xs">
+                                <i class="fa-solid ${iconClass} text-base"></i>
                             </div>
                         </div>
-                        <div class="w-10 h-10 rounded-xl ${iconBoxStyle} flex items-center justify-center shrink-0">
-                            <i class="fa-solid ${iconClass} text-base"></i>
-                        </div>
-                    </div>
 
-                    <div class="mt-4 space-y-2 text-xs text-slate-600">
-                        <div class="flex items-center gap-2">
-                            <i class="fa-solid fa-briefcase-medical text-teal-600 w-4 text-center"></i>
-                            <span class="truncate">${escapeHTML(positionLabel)}</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <i class="fa-regular fa-calendar text-slate-400 w-4 text-center"></i>
-                            <span>ลงทะเบียน: ${escapeHTML(registeredDate)}</span>
+                        <div class="mt-4 space-y-2 text-xs text-slate-600">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-briefcase-medical text-teal-600 w-4 text-center"></i>
+                                <span class="truncate">${escapeHTML(positionLabel)}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa-regular fa-calendar text-slate-400 w-4 text-center"></i>
+                                <span>ลงทะเบียน: ${escapeHTML(registeredDate)}</span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="mt-4 pt-3 border-t border-slate-100 space-y-3">
+                <div class="p-5 pt-3 mt-4 border-t border-slate-100 space-y-3">
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-slate-500">บันทึกรายการยืม-คืน:</span>
-                        <span class="bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-0.5 rounded-full font-semibold">
+                        <span class="bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-0.5 rounded-full font-semibold tabular-nums">
                             ${handledCount} รายการ
                         </span>
                     </div>
