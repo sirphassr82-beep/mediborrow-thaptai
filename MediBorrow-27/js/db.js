@@ -177,6 +177,27 @@ function syncDefaultStaffRosterOnce() {
 }
 syncDefaultStaffRosterOnce();
 
+function ensureDemoTestAccounts() {
+    if (typeof DEMO_TEST_ACCOUNTS === 'undefined' || !Array.isArray(DEMO_TEST_ACCOUNTS)) return false;
+    let added = false;
+    DEMO_TEST_ACCOUNTS.forEach(demo => {
+        const exists = users.some(u => u.username === demo.username && u.role === demo.role);
+        if (!exists) {
+            users.push(JSON.parse(JSON.stringify(demo)));
+            added = true;
+        }
+    });
+    if (added) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        } catch (_) {
+            // ignore storage errors
+        }
+    }
+    return added;
+}
+ensureDemoTestAccounts();
+
 function saveData() {
     try {
         localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));

@@ -138,6 +138,7 @@ function rebuildArraysFromCloudMaps(notifyChanges = true) {
     const nextRequests = Object.values(cloudRequestsMap).sort((a, b) => Number(b.id) - Number(a.id));
 
     isApplyingCloudSnapshot = true;
+    let addedDemo = false;
     try {
         let changed = false;
 
@@ -148,6 +149,11 @@ function rebuildArraysFromCloudMaps(notifyChanges = true) {
                 const updatedCur = users.find(u => u.username === currentUser.username && u.role === currentUser.role);
                 if (updatedCur) currentUser = updatedCur;
             }
+        }
+
+        if (typeof ensureDemoTestAccounts === 'function' && ensureDemoTestAccounts()) {
+            addedDemo = true;
+            changed = true;
         }
 
         if (nextEquipments.length > 0 && JSON.stringify(equipments) !== JSON.stringify(nextEquipments)) {
@@ -184,6 +190,9 @@ function rebuildArraysFromCloudMaps(notifyChanges = true) {
         }
     } finally {
         isApplyingCloudSnapshot = false;
+    }
+    if (addedDemo && hasCloudBaseline) {
+        scheduleCloudPush();
     }
 }
 

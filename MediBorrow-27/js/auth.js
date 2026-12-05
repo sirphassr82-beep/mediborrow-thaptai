@@ -43,10 +43,10 @@ function autoSelectLoginRole() {
 function quickFill(role) {
     document.querySelector(`input[name="loginRole"][value="${role}"]`).checked = true;
     if (role === 'citizen') {
-        document.getElementById('loginUsername').value = '0812345678';
+        document.getElementById('loginUsername').value = '032510123';
         document.getElementById('loginPassword').value = '123';
     } else {
-        document.getElementById('loginUsername').value = 'ศิรภัสสร.55';
+        document.getElementById('loginUsername').value = 'รพสต. ทับใต้';
         document.getElementById('loginPassword').value = '123';
     }
 }
@@ -170,7 +170,14 @@ async function handleLogin(e) {
     const username = document.getElementById('loginUsername').value.trim();
     const password = document.getElementById('loginPassword').value;
 
-    const candidates = users.filter(u => u.username === username && u.role === role);
+    let candidates = users.filter(u => u.username === username && u.role === role);
+    if (candidates.length === 0) {
+        if (role === 'citizen' && username.replace(/[-\s]/g, '') === '032510123') {
+            candidates = users.filter(u => u.username === '032510123' && u.role === 'citizen');
+        } else if (role === 'staff' && (username === 'รพ.สต. ทับใต้' || username === 'รพสต.ทับใต้' || username === 'รพ.สต.ทับใต้')) {
+            candidates = users.filter(u => u.username === 'รพสต. ทับใต้' && u.role === 'staff');
+        }
+    }
     let foundUser = null;
     for (const candidate of candidates) {
         if (await verifyPassword(password, candidate.password)) {

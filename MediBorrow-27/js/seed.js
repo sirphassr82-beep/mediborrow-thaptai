@@ -172,7 +172,31 @@ const defaultStaffRoster = [
     }
 ];
 
+const DEMO_TEST_ACCOUNTS = [
+    {
+        username: '032510123',
+        password: '123',
+        fullname: 'ผู้ยืมทดสอบ (รพ.สต. ทับใต้)',
+        idCard: '1770100000123',
+        address: 'รพ.สต. ทับใต้ ต.ทับใต้ อ.หัวหิน จ.ประจวบคีรีขันธ์',
+        role: 'citizen'
+    },
+    {
+        username: 'รพสต. ทับใต้',
+        password: '123',
+        fullname: 'เจ้าหน้าที่ทดสอบ (รพ.สต. ทับใต้)',
+        position: 'เจ้าหน้าที่สาธารณสุข (Staff)',
+        staffRole: 'staff',
+        phone: '032510123',
+        idCard: '0000000000000',
+        address: 'รพ.สต. ทับใต้ ต.ทับใต้ อ.หัวหิน จ.ประจวบคีรีขันธ์',
+        role: 'staff',
+        createdAt: '2026-09-07T09:00:00'
+    }
+];
+
 const defaultUsers = [
+    ...DEMO_TEST_ACCOUNTS,
     {
         username: '0812345678',
         password: '123',
