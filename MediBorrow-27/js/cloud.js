@@ -1,22 +1,24 @@
-// ระบบซิงค์ข้อมูลข้ามเครื่องแบบเรียลไทม์ รองรับผู้ใช้งานหลายคนพร้อมกัน (Firebase RTDB Multi-User Atomic Patch)
-const DEFAULT_CLOUD_DB_URL = 'https://mediborrow-thaptai-default-rtdb.asia-southeast1.firebasedatabase.app';
-const DEFAULT_FIREBASE_API_KEY = 'AIzaSyA0Z74KStnJXqa01Smvl-ZMvt8Nu_ucQPg';
+// ระบบซิงค์ข้อมูลข้ามเครื่องแบบเรียลไทม์ผ่าน Official Firebase SDK (Auth + Realtime Database)
+const FIREBASE_APP_CONFIG = {
+    apiKey: 'AIzaSyA0Z74KStnJXqa01Smvl-ZMvt8Nu_ucQPg',
+    authDomain: 'mediborrow-thaptai.firebaseapp.com',
+    databaseURL: 'https://mediborrow-thaptai-default-rtdb.asia-southeast1.firebasedatabase.app',
+    projectId: 'mediborrow-thaptai'
+};
+
 const CLOUD_URL_STORAGE_KEY = 'thaptai_cloud_db_url_v1';
-const CLOUD_API_KEY_STORAGE_KEY = 'thaptai_firebase_api_key_v1';
-const CLOUD_AUTH_TOKEN_STORAGE_KEY = 'thaptai_firebase_auth_v1';
 const CLOUD_RECORDS_PATH = 'mediborrow_v13_records';
 const CLOUD_LEGACY_PATH = 'mediborrow_v13';
 
-let firebaseIdToken = '';
-let firebaseTokenExpiresAt = 0;
-
-let cloudEventSource = null;
-let cloudFallbackTimer = null;
+let cloudDbInstance = null;
+let cloudDbRef = null;
+let cloudValueListener = null;
 let cloudPushTimer = null;
 let isApplyingCloudSnapshot = false;
+let isInitialCloudLoad = true;
 let cloudStatusState = 'local'; // 'local' | 'connecting' | 'connected' | 'error'
+let lastCloudErrorMessage = '';
 
-// แผนที่ข้อมูลล่าสุดที่ซิงค์กับคลาวด์แล้ว (เก็บแบบ key -> json string เพื่อส่งเฉพาะรายการที่เปลี่ยนจริง)
 let cloudUsersMap = {};
 let cloudEquipmentsMap = {};
 let cloudRequestsMap = {};
@@ -53,8 +55,8 @@ function isValidFirebaseDbUrl(url) {
 }
 
 function getCloudDbUrl() {
-    const fromDefault = normalizeCloudDbUrl(DEFAULT_CLOUD_DB_URL);
-    if (fromDefault && isValidFirebaseDbUrl(fromDefault)) return fromDefault;
+    const fromConfig = normalizeCloudDbUrl(FIREBASE_APP_CONFIG.databaseURL);
+    if (fromConfig && isValidFirebaseDbUrl(fromConfig)) return fromConfig;
     try {
         const params = new URLSearchParams(window.location.search);
         const paramDb = normalizeCloudDbUrl(params.get('db') || '');
@@ -70,89 +72,12 @@ function getCloudDbUrl() {
 
 function isCloudSyncEnabled() {
     const url = getCloudDbUrl();
-    return Boolean(url && isValidFirebaseDbUrl(url));
-}
-
-function getFirebaseApiKey() {
-    if (DEFAULT_FIREBASE_API_KEY && DEFAULT_FIREBASE_API_KEY.trim()) {
-        return DEFAULT_FIREBASE_API_KEY.trim();
-    }
-    try {
-        return (localStorage.getItem(CLOUD_API_KEY_STORAGE_KEY) || '').trim();
-    } catch (_) {
-        return '';
-    }
-}
-
-async function ensureFirebaseAuthToken() {
-    const apiKey = getFirebaseApiKey();
-    if (!apiKey) return '';
-
-    const now = Date.now();
-    if (firebaseIdToken && firebaseTokenExpiresAt > now + 60000) {
-        return firebaseIdToken;
-    }
-
-    try {
-        const savedRaw = localStorage.getItem(CLOUD_AUTH_TOKEN_STORAGE_KEY);
-        if (savedRaw) {
-            const saved = JSON.parse(savedRaw);
-            if (saved.idToken && saved.expiresAt > now + 60000) {
-                firebaseIdToken = saved.idToken;
-                firebaseTokenExpiresAt = saved.expiresAt;
-                return firebaseIdToken;
-            }
-            if (saved.refreshToken) {
-                const refRes = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(apiKey)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(saved.refreshToken)}`
-                });
-                if (refRes.ok) {
-                    const refData = await refRes.json();
-                    firebaseIdToken = refData.id_token;
-                    firebaseTokenExpiresAt = now + (Number(refData.expires_in || 3600) * 1000);
-                    localStorage.setItem(CLOUD_AUTH_TOKEN_STORAGE_KEY, JSON.stringify({
-                        idToken: firebaseIdToken,
-                        refreshToken: refData.refresh_token || saved.refreshToken,
-                        expiresAt: firebaseTokenExpiresAt
-                    }));
-                    return firebaseIdToken;
-                }
-            }
-        }
-
-        // สร้างโทเคนผู้ใช้งานผ่าน Firebase Anonymous Authentication อัตโนมัติ
-        const signRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(apiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ returnSecureToken: true })
-        });
-        if (signRes.ok) {
-            const signData = await signRes.json();
-            firebaseIdToken = signData.idToken;
-            firebaseTokenExpiresAt = now + (Number(signData.expiresIn || 3600) * 1000);
-            localStorage.setItem(CLOUD_AUTH_TOKEN_STORAGE_KEY, JSON.stringify({
-                idToken: firebaseIdToken,
-                refreshToken: signData.refreshToken,
-                expiresAt: firebaseTokenExpiresAt
-            }));
-            return firebaseIdToken;
-        }
-    } catch (_) {
-        // ignore auth error and fallback
-    }
-    return '';
-}
-
-async function buildRtdbUrl(dbUrl, path) {
-    const token = await ensureFirebaseAuthToken();
-    const base = `${dbUrl}/${path}.json`;
-    return token ? `${base}?auth=${encodeURIComponent(token)}` : base;
+    return Boolean(url && isValidFirebaseDbUrl(url) && typeof firebase !== 'undefined');
 }
 
 function updateCloudStatusBadge(state, detail = '') {
     cloudStatusState = state;
+    lastCloudErrorMessage = state === 'error' ? detail : '';
     const badges = [
         { btn: document.getElementById('navCloudBtn'), text: document.getElementById('navCloudText') },
         { btn: document.getElementById('loginCloudBtn'), text: document.getElementById('loginCloudText') }
@@ -297,134 +222,32 @@ function applyFullCloudRecordRoot(data, notifyChanges = true) {
     rebuildArraysFromCloudMaps(notifyChanges);
 }
 
-function applyStreamDelta(path, data) {
-    if (!path) return;
-    if (path === '/') {
-        if (!data || typeof data !== 'object') return;
-        if (data.users && !Object.keys(data).some(k => k.includes('/'))) {
-            // อาจเป็นทั้ง root หรือ patch ระดับบน
-            if (typeof data.updatedAt === 'number' && !data.users && !data.equipments && !data.requests) return;
-        }
-        let handledFull = false;
-        Object.entries(data).forEach(([k, v]) => {
-            if (k === 'users' && v && typeof v === 'object') {
-                cloudUsersMap = cloneRecordMap(v);
-                handledFull = true;
-            } else if (k === 'equipments' && v && typeof v === 'object') {
-                cloudEquipmentsMap = cloneRecordMap(v);
-                handledFull = true;
-            } else if (k === 'requests') {
-                cloudRequestsMap = v && typeof v === 'object' ? cloneRecordMap(v) : {};
-                handledFull = true;
-            } else if (k.startsWith('users/')) {
-                const id = k.slice(6);
-                if (v === null) delete cloudUsersMap[id];
-                else cloudUsersMap[id] = v;
-            } else if (k.startsWith('equipments/')) {
-                const id = k.slice(11);
-                if (v === null) delete cloudEquipmentsMap[id];
-                else cloudEquipmentsMap[id] = v;
-            } else if (k.startsWith('requests/')) {
-                const id = k.slice(9);
-                if (v === null) delete cloudRequestsMap[id];
-                else cloudRequestsMap[id] = v;
-            }
-        });
-        if (handledFull || Object.keys(data).some(k => k.includes('/'))) {
-            hasCloudBaseline = true;
-            rebuildArraysFromCloudMaps(true);
-        }
-        return;
-    }
-
-    const parts = path.replace(/^\/+/, '').split('/');
-    const collection = parts[0];
-    const itemKey = parts[1];
-
-    if (collection === 'users') {
-        if (!itemKey) cloudUsersMap = cloneRecordMap(data);
-        else if (data === null) delete cloudUsersMap[itemKey];
-        else cloudUsersMap[itemKey] = data;
-        rebuildArraysFromCloudMaps(true);
-    } else if (collection === 'equipments') {
-        if (!itemKey) cloudEquipmentsMap = cloneRecordMap(data);
-        else if (data === null) delete cloudEquipmentsMap[itemKey];
-        else cloudEquipmentsMap[itemKey] = data;
-        rebuildArraysFromCloudMaps(true);
-    } else if (collection === 'requests') {
-        if (!itemKey) cloudRequestsMap = data ? cloneRecordMap(data) : {};
-        else if (data === null) delete cloudRequestsMap[itemKey];
-        else cloudRequestsMap[itemKey] = data;
-        rebuildArraysFromCloudMaps(true);
-    }
-}
-
-async function seedCloudRecordsInitial(dbUrl) {
-    // เช็กว่ามีข้อมูลเก่าใน mediborrow_v13 หรือไม่ ถ้ามีให้นำมาย้ายเข้าโครงสร้างรายระเบียน
+async function seedCloudRecordsInitial(db) {
     let seedUsers = users;
     let seedEquipments = equipments;
     let seedRequests = requests;
 
     try {
-        const legacyRes = await fetch(await buildRtdbUrl(dbUrl, CLOUD_LEGACY_PATH), { cache: 'no-store' });
-        if (legacyRes.ok) {
-            const legacyData = await legacyRes.json();
-            if (legacyData && typeof legacyData === 'object') {
-                if (Array.isArray(legacyData.users) && legacyData.users.length > 0) seedUsers = legacyData.users;
-                if (Array.isArray(legacyData.equipments) && legacyData.equipments.length > 0) seedEquipments = legacyData.equipments;
-                if (Array.isArray(legacyData.requests)) seedRequests = legacyData.requests;
-            }
+        const legacySnap = await db.ref(CLOUD_LEGACY_PATH).once('value');
+        const legacyData = legacySnap.val();
+        if (legacyData && typeof legacyData === 'object') {
+            if (Array.isArray(legacyData.users) && legacyData.users.length > 0) seedUsers = legacyData.users;
+            if (Array.isArray(legacyData.equipments) && legacyData.equipments.length > 0) seedEquipments = legacyData.equipments;
+            if (Array.isArray(legacyData.requests)) seedRequests = legacyData.requests;
         }
     } catch (_) {
         // use local defaults
     }
 
-    const uMap = arrayToRecordMap(seedUsers, getUserKey);
-    const eMap = arrayToRecordMap(seedEquipments, getEquipKey);
-    const rMap = arrayToRecordMap(seedRequests, getReqKey);
-
     const payload = {
-        users: uMap,
-        equipments: eMap,
-        requests: rMap,
+        users: arrayToRecordMap(seedUsers, getUserKey),
+        equipments: arrayToRecordMap(seedEquipments, getEquipKey),
+        requests: arrayToRecordMap(seedRequests, getReqKey),
         updatedAt: Date.now()
     };
 
-    const res = await fetch(await buildRtdbUrl(dbUrl, CLOUD_RECORDS_PATH), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
+    await db.ref(CLOUD_RECORDS_PATH).set(payload);
     applyFullCloudRecordRoot(payload, false);
-}
-
-async function fetchCloudSnapshot(silent = false) {
-    const dbUrl = getCloudDbUrl();
-    if (!isValidFirebaseDbUrl(dbUrl)) return null;
-
-    try {
-        const res = await fetch(await buildRtdbUrl(dbUrl, CLOUD_RECORDS_PATH), { cache: 'no-store' });
-        if (res.status === 401) {
-            firebaseIdToken = '';
-            firebaseTokenExpiresAt = 0;
-        }
-        if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        updateCloudStatusBadge('connected');
-        if (!data || !data.users) {
-            await seedCloudRecordsInitial(dbUrl);
-            return null;
-        }
-        applyFullCloudRecordRoot(data, !silent);
-        return data;
-    } catch (err) {
-        updateCloudStatusBadge('error', err.message);
-        return null;
-    }
 }
 
 function diffCollectionIntoPatch(patchObj, prefix, localArr, keyFn, cloudMap) {
@@ -455,12 +278,17 @@ function diffCollectionIntoPatch(patchObj, prefix, localArr, keyFn, cloudMap) {
 }
 
 async function pushChangedRecordsToCloud() {
-    if (isApplyingCloudSnapshot) return;
-    const dbUrl = getCloudDbUrl();
-    if (!isValidFirebaseDbUrl(dbUrl)) return;
+    if (isApplyingCloudSnapshot || !cloudDbInstance) return;
 
     if (!hasCloudBaseline) {
-        await fetchCloudSnapshot(true);
+        try {
+            const snap = await cloudDbInstance.ref(CLOUD_RECORDS_PATH).once('value');
+            if (snap.exists() && snap.val().users) {
+                applyFullCloudRecordRoot(snap.val(), false);
+            }
+        } catch (_) {
+            // ignore
+        }
     }
 
     const patchBody = {};
@@ -473,19 +301,10 @@ async function pushChangedRecordsToCloud() {
     patchBody.updatedAt = Date.now();
 
     try {
-        const res = await fetch(await buildRtdbUrl(dbUrl, CLOUD_RECORDS_PATH), {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(patchBody)
-        });
-        if (res.status === 401) {
-            firebaseIdToken = '';
-            firebaseTokenExpiresAt = 0;
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await cloudDbInstance.ref(CLOUD_RECORDS_PATH).update(patchBody);
         updateCloudStatusBadge('connected');
     } catch (err) {
-        updateCloudStatusBadge('error', err.message);
+        updateCloudStatusBadge('error', err && err.message ? err.message : 'Write failed');
     }
 }
 
@@ -498,81 +317,99 @@ function scheduleCloudPush() {
 }
 
 function stopCloudSync() {
-    if (cloudEventSource) {
+    if (cloudDbRef && cloudValueListener) {
         try {
-            cloudEventSource.close();
+            cloudDbRef.off('value', cloudValueListener);
         } catch (_) {
             // ignore
         }
-        cloudEventSource = null;
     }
-    if (cloudFallbackTimer) {
-        clearInterval(cloudFallbackTimer);
-        cloudFallbackTimer = null;
+    cloudDbRef = null;
+    cloudValueListener = null;
+}
+
+async function ensureFirebaseAppAndAuth(dbUrl) {
+    if (typeof firebase === 'undefined') {
+        throw new Error('ไม่สามารถโหลด Firebase SDK ได้ (กรุณาตรวจสอบอินเทอร์เน็ต)');
     }
+
+    let app;
+    if (!firebase.apps || firebase.apps.length === 0) {
+        app = firebase.initializeApp({
+            ...FIREBASE_APP_CONFIG,
+            databaseURL: dbUrl
+        });
+    } else {
+        app = firebase.app();
+    }
+
+    const auth = firebase.auth(app);
+    if (!auth.currentUser) {
+        await auth.signInAnonymously();
+    }
+
+    cloudDbInstance = firebase.database(app);
+    return cloudDbInstance;
 }
 
 async function startCloudSync() {
     stopCloudSync();
     const dbUrl = getCloudDbUrl();
-    if (!isValidFirebaseDbUrl(dbUrl)) {
+    if (!dbUrl || !isValidFirebaseDbUrl(dbUrl) || typeof firebase === 'undefined') {
         updateCloudStatusBadge('local');
         return;
     }
 
     updateCloudStatusBadge('connecting');
-    await fetchCloudSnapshot(true);
+    isInitialCloudLoad = true;
 
-    if (typeof EventSource !== 'undefined') {
-        try {
-            cloudEventSource = new EventSource(await buildRtdbUrl(dbUrl, CLOUD_RECORDS_PATH));
-            cloudEventSource.addEventListener('put', (event) => {
-                try {
-                    const msg = JSON.parse(event.data);
-                    updateCloudStatusBadge('connected');
-                    if (msg.path === '/' && msg.data) {
-                        applyFullCloudRecordRoot(msg.data, true);
-                    } else {
-                        applyStreamDelta(msg.path, msg.data);
-                    }
-                } catch (_) {
-                    // ignore malformed SSE event
-                }
-            });
-            cloudEventSource.addEventListener('patch', (event) => {
-                try {
-                    const msg = JSON.parse(event.data);
-                    updateCloudStatusBadge('connected');
-                    applyStreamDelta(msg.path, msg.data);
-                } catch (_) {
-                    fetchCloudSnapshot(false);
-                }
-            });
-            cloudEventSource.onerror = () => {
-                if (cloudStatusState !== 'error') {
-                    updateCloudStatusBadge('connecting');
-                }
-            };
-        } catch (_) {
-            // fallback polling below handles it
+    try {
+        const db = await ensureFirebaseAppAndAuth(dbUrl);
+        const initSnap = await db.ref(CLOUD_RECORDS_PATH).once('value');
+        const initData = initSnap.val();
+        if (!initData || !initData.users) {
+            await seedCloudRecordsInitial(db);
+        } else {
+            applyFullCloudRecordRoot(initData, false);
         }
+        updateCloudStatusBadge('connected');
+        isInitialCloudLoad = false;
+
+        cloudDbRef = db.ref(CLOUD_RECORDS_PATH);
+        cloudValueListener = cloudDbRef.on(
+            'value',
+            (snap) => {
+                updateCloudStatusBadge('connected');
+                if (snap.exists()) {
+                    applyFullCloudRecordRoot(snap.val(), !isInitialCloudLoad);
+                }
+            },
+            (err) => {
+                updateCloudStatusBadge('error', err && err.message ? err.message : 'Permission denied');
+            }
+        );
+    } catch (err) {
+        const msg = err && (err.code || err.message) ? `${err.code ? err.code + ': ' : ''}${err.message}` : 'Connection failed';
+        updateCloudStatusBadge('error', msg);
     }
-
-    cloudFallbackTimer = setInterval(() => {
-        if (document.visibilityState === 'visible') {
-            fetchCloudSnapshot(false);
-        }
-    }, 4000);
 }
 
 function openCloudSyncModal() {
     const currentUrl = getCloudDbUrl();
     const shareUrl = window.location.origin + window.location.pathname;
+    const statusText = cloudStatusState === 'connected'
+        ? '<span class="text-emerald-700 font-semibold">เชื่อมต่อเรียลไทม์สำเร็จแล้ว</span>'
+        : (cloudStatusState === 'error'
+            ? `<span class="text-rose-700 font-semibold">ขัดข้อง (${escapeHTML(lastCloudErrorMessage || 'ไม่สามารถเชื่อมต่อได้')})</span>`
+            : '<span class="text-slate-600 font-semibold">เฉพาะเครื่องนี้ / กำลังเชื่อมต่อ</span>');
 
     Swal.fire({
         title: '☁️ ซิงค์ข้อมูลทุกเครื่อง (เรียลไทม์)',
         html: `
             <div class="text-left text-xs sm:text-sm text-slate-600 space-y-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs">
+                    สถานะปัจจุบัน: ${statusText}
+                </div>
                 <p>เชื่อมต่อฐานข้อมูลกลาง <b>Firebase Realtime Database</b> เพื่อใช้งานพร้อมกันได้<b>หลายเครื่องไม่จำกัดจำนวน</b> ทั้งเจ้าหน้าที่หลายคนและประชาชนหลายคน ข้อมูลจะซิงค์ตรงกันทันที</p>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Firebase Realtime Database URL</label>
@@ -587,7 +424,7 @@ function openCloudSyncModal() {
                 </div>
             </div>
         `,
-        showDenyButton: Boolean(currentUrl && !DEFAULT_CLOUD_DB_URL),
+        showDenyButton: Boolean(currentUrl && !FIREBASE_APP_CONFIG.databaseURL),
         showCancelButton: true,
         confirmButtonColor: '#0d9488',
         denyButtonColor: '#ef4444',
@@ -610,7 +447,7 @@ function openCloudSyncModal() {
             if (cloudStatusState === 'connected') {
                 Swal.fire('เชื่อมต่อซิงค์ทุกเครื่องสำเร็จ! ☁️', 'ตอนนี้ข้อมูลซิงค์แบบเรียลไทม์ทุกเครื่องแล้วครับ', 'success');
             } else {
-                Swal.fire('เชื่อมต่อไม่สำเร็จ', 'กรุณาตรวจสอบว่าเปิด Realtime Database ในโหมด Test Mode (หรือตั้ง Rules ให้อ่าน/เขียนได้) แล้วลองอีกครั้ง', 'error');
+                Swal.fire('เชื่อมต่อไม่สำเร็จ', `สาเหตุ: ${lastCloudErrorMessage || 'กรุณาตรวจสอบการตั้งค่า Firebase Auth และ Rules'}`, 'error');
             }
         } else if (res.isDenied) {
             localStorage.removeItem(CLOUD_URL_STORAGE_KEY);
