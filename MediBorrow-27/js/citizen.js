@@ -155,7 +155,8 @@ function applyEquipmentFilters() {
 
         const mediaHtml = (eqImg || mediaRef)
             ? `<div class="w-full h-36 rounded-xl bg-white flex items-center justify-center mb-3 border border-slate-100 overflow-hidden p-2">
-                   <img src="${eqImg || SAMPLE_DOC_IMG}" ${refAttr} alt="${safeName}" class="max-h-full max-w-full object-contain hover:scale-105 transition duration-300">
+                   <img src="${eqImg || SAMPLE_DOC_IMG}" ${refAttr} alt="${safeName}" class="max-h-full max-w-full object-contain hover:scale-105 transition duration-300" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                   <div class="hidden w-full h-full rounded-lg bg-slate-50 flex items-center justify-center"><i class="fa-solid ${getCategoryIcon(eq.category)} text-4xl"></i></div>
                </div>`
             : `<div class="w-full h-36 rounded-xl bg-slate-50 flex items-center justify-center mb-3 border border-slate-100">
                    <i class="fa-solid ${getCategoryIcon(eq.category)} text-4xl"></i>

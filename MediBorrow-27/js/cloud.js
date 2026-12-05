@@ -1,8 +1,14 @@
 // ระบบซิงค์ข้อมูลข้ามเครื่องแบบเรียลไทม์ รองรับผู้ใช้งานหลายคนพร้อมกัน (Firebase RTDB Multi-User Atomic Patch)
 const DEFAULT_CLOUD_DB_URL = 'https://mediborrow-thaptai-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DEFAULT_FIREBASE_API_KEY = 'AIzaSyA0Z74KStnJXqa01Smvl-ZMvt8Nu_ucQPg';
 const CLOUD_URL_STORAGE_KEY = 'thaptai_cloud_db_url_v1';
+const CLOUD_API_KEY_STORAGE_KEY = 'thaptai_firebase_api_key_v1';
+const CLOUD_AUTH_TOKEN_STORAGE_KEY = 'thaptai_firebase_auth_v1';
 const CLOUD_RECORDS_PATH = 'mediborrow_v13_records';
 const CLOUD_LEGACY_PATH = 'mediborrow_v13';
+
+let firebaseIdToken = '';
+let firebaseTokenExpiresAt = 0;
 
 let cloudEventSource = null;
 let cloudFallbackTimer = null;
@@ -65,6 +71,84 @@ function getCloudDbUrl() {
 function isCloudSyncEnabled() {
     const url = getCloudDbUrl();
     return Boolean(url && isValidFirebaseDbUrl(url));
+}
+
+function getFirebaseApiKey() {
+    if (DEFAULT_FIREBASE_API_KEY && DEFAULT_FIREBASE_API_KEY.trim()) {
+        return DEFAULT_FIREBASE_API_KEY.trim();
+    }
+    try {
+        return (localStorage.getItem(CLOUD_API_KEY_STORAGE_KEY) || '').trim();
+    } catch (_) {
+        return '';
+    }
+}
+
+async function ensureFirebaseAuthToken() {
+    const apiKey = getFirebaseApiKey();
+    if (!apiKey) return '';
+
+    const now = Date.now();
+    if (firebaseIdToken && firebaseTokenExpiresAt > now + 60000) {
+        return firebaseIdToken;
+    }
+
+    try {
+        const savedRaw = localStorage.getItem(CLOUD_AUTH_TOKEN_STORAGE_KEY);
+        if (savedRaw) {
+            const saved = JSON.parse(savedRaw);
+            if (saved.idToken && saved.expiresAt > now + 60000) {
+                firebaseIdToken = saved.idToken;
+                firebaseTokenExpiresAt = saved.expiresAt;
+                return firebaseIdToken;
+            }
+            if (saved.refreshToken) {
+                const refRes = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(saved.refreshToken)}`
+                });
+                if (refRes.ok) {
+                    const refData = await refRes.json();
+                    firebaseIdToken = refData.id_token;
+                    firebaseTokenExpiresAt = now + (Number(refData.expires_in || 3600) * 1000);
+                    localStorage.setItem(CLOUD_AUTH_TOKEN_STORAGE_KEY, JSON.stringify({
+                        idToken: firebaseIdToken,
+                        refreshToken: refData.refresh_token || saved.refreshToken,
+                        expiresAt: firebaseTokenExpiresAt
+                    }));
+                    return firebaseIdToken;
+                }
+            }
+        }
+
+        // สร้างโทเคนผู้ใช้งานผ่าน Firebase Anonymous Authentication อัตโนมัติ
+        const signRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ returnSecureToken: true })
+        });
+        if (signRes.ok) {
+            const signData = await signRes.json();
+            firebaseIdToken = signData.idToken;
+            firebaseTokenExpiresAt = now + (Number(signData.expiresIn || 3600) * 1000);
+            localStorage.setItem(CLOUD_AUTH_TOKEN_STORAGE_KEY, JSON.stringify({
+                idToken: firebaseIdToken,
+                refreshToken: signData.refreshToken,
+                expiresAt: firebaseTokenExpiresAt
+            }));
+            return firebaseIdToken;
+        }
+    } catch (_) {
+        // ignore auth error and fallback
+    }
+    return '';
+}
+
+async function buildRtdbUrl(dbUrl, path) {
+    const token = await ensureFirebaseAuthToken();
+    const base = `${dbUrl}/${path}.json`;
+    return token ? `${base}?auth=${encodeURIComponent(token)}` : base;
 }
 
 function updateCloudStatusBadge(state, detail = '') {
@@ -282,7 +366,7 @@ async function seedCloudRecordsInitial(dbUrl) {
     let seedRequests = requests;
 
     try {
-        const legacyRes = await fetch(`${dbUrl}/${CLOUD_LEGACY_PATH}.json`, { cache: 'no-store' });
+        const legacyRes = await fetch(await buildRtdbUrl(dbUrl, CLOUD_LEGACY_PATH), { cache: 'no-store' });
         if (legacyRes.ok) {
             const legacyData = await legacyRes.json();
             if (legacyData && typeof legacyData === 'object') {
@@ -306,7 +390,7 @@ async function seedCloudRecordsInitial(dbUrl) {
         updatedAt: Date.now()
     };
 
-    const res = await fetch(`${dbUrl}/${CLOUD_RECORDS_PATH}.json`, {
+    const res = await fetch(await buildRtdbUrl(dbUrl, CLOUD_RECORDS_PATH), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -321,7 +405,11 @@ async function fetchCloudSnapshot(silent = false) {
     if (!isValidFirebaseDbUrl(dbUrl)) return null;
 
     try {
-        const res = await fetch(`${dbUrl}/${CLOUD_RECORDS_PATH}.json`, { cache: 'no-store' });
+        const res = await fetch(await buildRtdbUrl(dbUrl, CLOUD_RECORDS_PATH), { cache: 'no-store' });
+        if (res.status === 401) {
+            firebaseIdToken = '';
+            firebaseTokenExpiresAt = 0;
+        }
         if (!res.ok) {
             throw new Error(`HTTP ${res.status}`);
         }
@@ -385,11 +473,15 @@ async function pushChangedRecordsToCloud() {
     patchBody.updatedAt = Date.now();
 
     try {
-        const res = await fetch(`${dbUrl}/${CLOUD_RECORDS_PATH}.json`, {
+        const res = await fetch(await buildRtdbUrl(dbUrl, CLOUD_RECORDS_PATH), {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(patchBody)
         });
+        if (res.status === 401) {
+            firebaseIdToken = '';
+            firebaseTokenExpiresAt = 0;
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         updateCloudStatusBadge('connected');
     } catch (err) {
@@ -433,7 +525,7 @@ async function startCloudSync() {
 
     if (typeof EventSource !== 'undefined') {
         try {
-            cloudEventSource = new EventSource(`${dbUrl}/${CLOUD_RECORDS_PATH}.json`);
+            cloudEventSource = new EventSource(await buildRtdbUrl(dbUrl, CLOUD_RECORDS_PATH));
             cloudEventSource.addEventListener('put', (event) => {
                 try {
                     const msg = JSON.parse(event.data);

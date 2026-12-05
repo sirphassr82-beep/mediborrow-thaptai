@@ -831,7 +831,7 @@ function closeEditBorrowerModal() {
     document.getElementById('editBorrowerModal').classList.remove('flex');
 }
 
-function handleSaveBorrower(e) {
+async function handleSaveBorrower(e) {
     e.preventDefault();
     const username = document.getElementById('editBorrowerUsername').value;
     const fullname = document.getElementById('editBorrowerFullname').value.trim();
@@ -857,7 +857,7 @@ function handleSaveBorrower(e) {
     user.fullname = fullname;
     user.idCard = idCard;
     user.address = address;
-    if (newPwd) user.password = newPwd;
+    if (newPwd) user.password = await hashPassword(newPwd);
 
     requests.forEach(r => {
         if (r.username === username) r.fullname = fullname;
@@ -950,7 +950,7 @@ function closeAddStaffModal() {
     document.getElementById('addStaffModal').classList.remove('flex');
 }
 
-function handleSaveStaff(e) {
+async function handleSaveStaff(e) {
     e.preventDefault();
     const fullname = document.getElementById('newStaffName').value.trim();
     const position = document.getElementById('newStaffPosition').value.trim();
@@ -974,9 +974,10 @@ function handleSaveStaff(e) {
             Swal.fire('กรุณากำหนดรหัสผ่าน', 'กรุณากรอกรหัสผ่านสำหรับเข้าสู่ระบบ', 'warning');
             return;
         }
+        const hashedStaffPwd = await hashPassword(password);
         users.push({
             username,
-            password,
+            password: hashedStaffPwd,
             fullname,
             position,
             staffRole: derivedStaffRole,
@@ -1000,7 +1001,7 @@ function handleSaveStaff(e) {
         s.phone = phone;
         const passwordChanged = password !== '';
         if (passwordChanged) {
-            s.password = password;
+            s.password = await hashPassword(password);
         }
 
         if (currentUser && currentUser.username === s.username && currentUser.role === 'staff') {

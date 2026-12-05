@@ -51,7 +51,32 @@ function quickFill(role) {
     }
 }
 
-function handleRegister(e) {
+async function hashPassword(plainText) {
+    if (!plainText) return '';
+    if (String(plainText).startsWith('sha256:')) return plainText;
+    try {
+        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+            const data = new TextEncoder().encode('mediborrow_thaptai:' + plainText);
+            const buf = await window.crypto.subtle.digest('SHA-256', data);
+            const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            return `sha256:${hex}`;
+        }
+    } catch (_) {
+        // fallback if SubtleCrypto unavailable
+    }
+    return plainText;
+}
+
+async function verifyPassword(inputPlain, storedPassword) {
+    if (!storedPassword) return false;
+    if (String(storedPassword).startsWith('sha256:')) {
+        const hashed = await hashPassword(inputPlain);
+        return hashed === storedPassword;
+    }
+    return inputPlain === storedPassword;
+}
+
+async function handleRegister(e) {
     e.preventDefault();
     const fullname = document.getElementById('regFullname').value.trim();
     const idCard = document.getElementById('regIdCard').value.trim();
@@ -113,11 +138,12 @@ function handleRegister(e) {
         return;
     }
 
+    const hashedPassword = await hashPassword(password);
     const fullAddress = `บ้านเลขที่ ${houseNo} ${village} ต.${subdistrict} อ.หัวหิน จ.ประจวบคีรีขันธ์`;
 
     const newUser = {
         username: phone,
-        password,
+        password: hashedPassword,
         fullname,
         idCard,
         address: fullAddress,
@@ -138,17 +164,32 @@ function handleRegister(e) {
     document.getElementById('loginPassword').value = password;
 }
 
-function handleLogin(e) {
+async function handleLogin(e) {
     e.preventDefault();
     const role = document.querySelector('input[name="loginRole"]:checked').value;
     const username = document.getElementById('loginUsername').value.trim();
     const password = document.getElementById('loginPassword').value;
 
-    const foundUser = users.find(u => u.username === username && u.password === password && u.role === role);
+    const candidates = users.filter(u => u.username === username && u.role === role);
+    let foundUser = null;
+    for (const candidate of candidates) {
+        if (await verifyPassword(password, candidate.password)) {
+            foundUser = candidate;
+            break;
+        }
+    }
 
     if (!foundUser) {
         Swal.fire('เข้าสู่ระบบไม่สำเร็จ', 'ชื่อผู้ใช้ รหัสผ่าน หรือประเภทผู้ใช้งานไม่ถูกต้อง', 'error');
         return;
+    }
+
+    // อัปเกรดรหัสผ่านเก่าที่เป็นข้อความธรรมดาให้เป็นแฮช SHA-256 อัตโนมัติ
+    if (!String(foundUser.password || '').startsWith('sha256:')) {
+        const upgraded = await hashPassword(password);
+        if (upgraded.startsWith('sha256:')) {
+            foundUser.password = upgraded;
+        }
     }
 
     currentUser = foundUser;
@@ -190,7 +231,7 @@ function closeProfileModal() {
     document.getElementById('profileModal').classList.remove('flex');
 }
 
-function handleSaveProfile(e) {
+async function handleSaveProfile(e) {
     e.preventDefault();
     if (!currentUser) return;
 
@@ -226,7 +267,8 @@ function handleSaveProfile(e) {
     }
 
     if (newPwd || confirmPwd || curPwd) {
-        if (curPwd !== currentUser.password) {
+        const curOk = await verifyPassword(curPwd, currentUser.password);
+        if (!curOk) {
             Swal.fire('รหัสผ่านเดิมไม่ถูกต้อง', 'กรุณากรอกรหัสผ่านเดิมให้ถูกต้องก่อนเปลี่ยนรหัสผ่าน', 'error');
             return;
         }
@@ -252,7 +294,7 @@ function handleSaveProfile(e) {
         users[userIndex].phone = phone;
     }
     if (newPwd) {
-        users[userIndex].password = newPwd;
+        users[userIndex].password = await hashPassword(newPwd);
     }
 
     // อัปเดตชื่อในคำขอยืมเดิมด้วยเพื่อให้สอดคล้องกัน
