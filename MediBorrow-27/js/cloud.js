@@ -108,12 +108,16 @@ function updateCloudStatusBadge(state, detail = '') {
     });
 }
 
+function deepCloneRecord(obj) {
+    return obj && typeof obj === 'object' ? JSON.parse(JSON.stringify(obj)) : obj;
+}
+
 function arrayToRecordMap(arr, keyFn) {
     const map = {};
     if (!Array.isArray(arr)) return map;
     arr.forEach((item) => {
         if (item && typeof item === 'object') {
-            map[keyFn(item)] = item;
+            map[keyFn(item)] = deepCloneRecord(item);
         }
     });
     return map;
@@ -124,7 +128,7 @@ function cloneRecordMap(obj) {
     if (!obj || typeof obj !== 'object') return map;
     Object.entries(obj).forEach(([k, v]) => {
         if (v && typeof v === 'object') {
-            map[k] = v;
+            map[k] = deepCloneRecord(v);
         }
     });
     return map;
@@ -133,9 +137,9 @@ function cloneRecordMap(obj) {
 function rebuildArraysFromCloudMaps(notifyChanges = true) {
     const prevRequests = Array.isArray(requests) ? requests.slice() : [];
 
-    const nextUsers = Object.values(cloudUsersMap);
-    const nextEquipments = Object.values(cloudEquipmentsMap).sort((a, b) => Number(a.id) - Number(b.id));
-    const nextRequests = Object.values(cloudRequestsMap).sort((a, b) => Number(b.id) - Number(a.id));
+    const nextUsers = Object.values(cloudUsersMap).map(deepCloneRecord);
+    const nextEquipments = Object.values(cloudEquipmentsMap).map(deepCloneRecord).sort((a, b) => Number(a.id) - Number(b.id));
+    const nextRequests = Object.values(cloudRequestsMap).map(deepCloneRecord).sort((a, b) => Number(b.id) - Number(a.id));
 
     isApplyingCloudSnapshot = true;
     let addedDemo = false;
@@ -231,6 +235,7 @@ function applyFullCloudRecordRoot(data, notifyChanges = true) {
     cloudEquipmentsMap = cloneRecordMap(data.equipments);
     cloudRequestsMap = cloneRecordMap(data.requests);
     hasCloudBaseline = true;
+    if (cloudPushTimer) return;
     rebuildArraysFromCloudMaps(notifyChanges);
 }
 
@@ -262,7 +267,7 @@ async function seedCloudRecordsInitial(db) {
     applyFullCloudRecordRoot(payload, false);
 }
 
-function diffCollectionIntoPatch(patchObj, prefix, localArr, keyFn, cloudMap) {
+function diffCollectionIntoPatch(patchObj, nextMap, prefix, localArr, keyFn, cloudMap) {
     let count = 0;
     const localKeys = new Set();
 
@@ -272,16 +277,18 @@ function diffCollectionIntoPatch(patchObj, prefix, localArr, keyFn, cloudMap) {
         localKeys.add(k);
         const prev = cloudMap[k];
         if (!prev || JSON.stringify(prev) !== JSON.stringify(item)) {
-            patchObj[`${prefix}/${k}`] = item;
-            cloudMap[k] = JSON.parse(JSON.stringify(item));
+            const cloned = deepCloneRecord(item);
+            patchObj[`${prefix}/${k}`] = cloned;
+            nextMap[k] = deepCloneRecord(cloned);
             count++;
+        } else {
+            nextMap[k] = deepCloneRecord(prev);
         }
     });
 
     Object.keys(cloudMap).forEach((k) => {
         if (!localKeys.has(k)) {
             patchObj[`${prefix}/${k}`] = null;
-            delete cloudMap[k];
             count++;
         }
     });
@@ -304,16 +311,22 @@ async function pushChangedRecordsToCloud() {
     }
 
     const patchBody = {};
+    const nextUsersMap = {};
+    const nextEquipmentsMap = {};
+    const nextRequestsMap = {};
     let totalDiff = 0;
-    totalDiff += diffCollectionIntoPatch(patchBody, 'users', users, getUserKey, cloudUsersMap);
-    totalDiff += diffCollectionIntoPatch(patchBody, 'equipments', equipments, getEquipKey, cloudEquipmentsMap);
-    totalDiff += diffCollectionIntoPatch(patchBody, 'requests', requests, getReqKey, cloudRequestsMap);
+    totalDiff += diffCollectionIntoPatch(patchBody, nextUsersMap, 'users', users, getUserKey, cloudUsersMap);
+    totalDiff += diffCollectionIntoPatch(patchBody, nextEquipmentsMap, 'equipments', equipments, getEquipKey, cloudEquipmentsMap);
+    totalDiff += diffCollectionIntoPatch(patchBody, nextRequestsMap, 'requests', requests, getReqKey, cloudRequestsMap);
 
     if (totalDiff === 0) return;
     patchBody.updatedAt = Date.now();
 
     try {
         await cloudDbInstance.ref(CLOUD_RECORDS_PATH).update(patchBody);
+        cloudUsersMap = nextUsersMap;
+        cloudEquipmentsMap = nextEquipmentsMap;
+        cloudRequestsMap = nextRequestsMap;
         updateCloudStatusBadge('connected');
     } catch (err) {
         updateCloudStatusBadge('error', err && err.message ? err.message : 'Write failed');
@@ -324,8 +337,9 @@ function scheduleCloudPush() {
     if (isApplyingCloudSnapshot || !isCloudSyncEnabled()) return;
     if (cloudPushTimer) clearTimeout(cloudPushTimer);
     cloudPushTimer = setTimeout(() => {
+        cloudPushTimer = null;
         pushChangedRecordsToCloud();
-    }, 120);
+    }, 30);
 }
 
 function stopCloudSync() {

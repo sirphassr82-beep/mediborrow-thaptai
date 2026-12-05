@@ -527,8 +527,12 @@ function approveRequest(reqId) {
 
     const eq = equipments.find(e => e.id === req.equipId);
     if (eq && eq.status !== 'available') {
-        Swal.fire('ไม่สามารถอนุมัติได้', `อุปกรณ์ ${eq.code} มีสถานะ "${equipmentStatusLabel(eq.status)}" อยู่แล้ว`, 'error');
-        return;
+        const activeHolder = requests.find(r => r.equipId === eq.id && r.status === 'approved' && r.id !== req.id);
+        if (eq.status === 'maintenance' || activeHolder) {
+            const holderDetail = activeHolder ? ` (กำลังถูกยืมโดย ${activeHolder.fullname})` : '';
+            Swal.fire('ไม่สามารถอนุมัติได้', `อุปกรณ์ ${eq.code} มีสถานะ "${equipmentStatusLabel(eq.status)}"${holderDetail} อยู่แล้ว`, 'error');
+            return;
+        }
     }
 
     req.status = 'approved';
