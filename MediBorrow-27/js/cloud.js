@@ -1,9 +1,12 @@
 // ระบบซิงค์ข้อมูลข้ามเครื่องแบบเรียลไทม์ผ่าน Official Firebase SDK (Auth + Realtime Database)
 const FIREBASE_APP_CONFIG = {
-    apiKey: 'AIzaSyA0Z74KStnJXqa01Smvl-ZMvt8Nu_ucQPg',
+    apiKey: 'AIzaSyA0Z74KStnJXqaO1Smvl-ZMvt8Nu_ucQPg',
     authDomain: 'mediborrow-thaptai.firebaseapp.com',
     databaseURL: 'https://mediborrow-thaptai-default-rtdb.asia-southeast1.firebasedatabase.app',
-    projectId: 'mediborrow-thaptai'
+    projectId: 'mediborrow-thaptai',
+    storageBucket: 'mediborrow-thaptai.firebasestorage.app',
+    messagingSenderId: '739676860021',
+    appId: '1:739676860021:web:a52364627558aa23c1923c'
 };
 
 const CLOUD_URL_STORAGE_KEY = 'thaptai_cloud_db_url_v1';
