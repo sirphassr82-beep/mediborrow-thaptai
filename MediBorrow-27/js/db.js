@@ -322,7 +322,10 @@ function getDefaultCategoryImage(eq) {
 function getEquipmentImage(eq) {
     if (!eq) return '';
     if (eq.image) {
-        return resolveMediaSync(eq.image, '');
+        const resolved = resolveMediaSync(eq.image, '');
+        if (resolved && !resolved.startsWith('data:image/svg+xml')) {
+            return resolved;
+        }
     }
     return getDefaultCategoryImage(eq);
 }

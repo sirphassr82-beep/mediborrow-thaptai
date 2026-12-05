@@ -233,8 +233,8 @@ function renderStaffEquipmentTable() {
             const eqImg = getEquipmentImage(eq);
             const mediaRef = getEquipmentMediaRef(eq);
             const refAttr = mediaRef ? `data-media-ref="${escapeHTML(mediaRef)}"` : '';
-            const thumbHtml = (eqImg || mediaRef)
-                ? `<img src="${eqImg || SAMPLE_DOC_IMG}" ${refAttr} alt="${escapeHTML(eq.name)}" class="w-10 h-10 rounded-lg object-contain border border-slate-200 bg-white p-0.5 shrink-0">`
+            const thumbHtml = eqImg
+                ? `<img src="${eqImg}" ${refAttr} alt="${escapeHTML(eq.name)}" class="w-10 h-10 rounded-lg object-contain border border-slate-200 bg-white p-0.5 shrink-0" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"><div class="hidden w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0"><i class="fa-solid ${getCategoryIcon(eq.category)} text-sm"></i></div>`
                 : `<div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0"><i class="fa-solid ${getCategoryIcon(eq.category)} text-sm"></i></div>`;
 
             return `

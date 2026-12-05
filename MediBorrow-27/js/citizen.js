@@ -157,9 +157,9 @@ function applyEquipmentFilters() {
         const safeCat = escapeHTML(eq.category);
         const safeNote = eq.note ? `<p class="text-[11px] text-slate-500 mt-1.5 line-clamp-2 leading-relaxed"><i class="fa-solid fa-circle-info mr-1 text-teal-600"></i>${escapeHTML(eq.note)}</p>` : '';
 
-        const mediaHtml = (eqImg || mediaRef)
+        const mediaHtml = eqImg
             ? `<div class="w-full h-40 rounded-2xl bg-gradient-to-b from-slate-50 via-white to-teal-50/40 flex items-center justify-center mb-3.5 border border-slate-100/90 overflow-hidden p-3 group">
-                   <img src="${eqImg || SAMPLE_DOC_IMG}" ${refAttr} alt="${safeName}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300 drop-shadow-sm" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                   <img src="${eqImg}" ${refAttr} alt="${safeName}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300 drop-shadow-sm" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
                    <div class="hidden w-full h-full rounded-xl bg-slate-50 flex items-center justify-center"><i class="fa-solid ${getCategoryIcon(eq.category)} text-4xl"></i></div>
                </div>`
             : `<div class="w-full h-40 rounded-2xl bg-gradient-to-b from-slate-50 to-teal-50/40 flex items-center justify-center mb-3.5 border border-slate-100">
