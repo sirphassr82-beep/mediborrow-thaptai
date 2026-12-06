@@ -81,27 +81,30 @@ function isCloudSyncEnabled() {
 function updateCloudStatusBadge(state, detail = '') {
     cloudStatusState = state;
     lastCloudErrorMessage = state === 'error' ? detail : '';
+    const isStaffLoggedIn = Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'staff');
+    const navDisplay = isStaffLoggedIn ? 'flex' : 'hidden';
+
     const badges = [
-        { btn: document.getElementById('navCloudBtn'), text: document.getElementById('navCloudText') },
-        { btn: document.getElementById('loginCloudBtn'), text: document.getElementById('loginCloudText') }
+        { btn: document.getElementById('navCloudBtn'), text: document.getElementById('navCloudText'), display: navDisplay },
+        { btn: document.getElementById('loginCloudBtn'), text: document.getElementById('loginCloudText'), display: 'flex' }
     ];
 
-    badges.forEach(({ btn, text }) => {
+    badges.forEach(({ btn, text, display }) => {
         if (!btn || !text) return;
         if (state === 'connected') {
-            btn.className = 'bg-emerald-600/90 hover:bg-emerald-500 border border-emerald-300/40 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shrink-0';
+            btn.className = `bg-emerald-600/90 hover:bg-emerald-500 border border-emerald-300/40 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${display} items-center gap-1.5 shrink-0`;
             text.innerText = 'ซิงค์ทุกเครื่อง';
             btn.title = 'เชื่อมต่อฐานข้อมูลกลางแล้ว (ซิงค์เรียลไทม์สำหรับเจ้าหน้าที่และประชาชนทุกคน)';
         } else if (state === 'connecting') {
-            btn.className = 'bg-sky-600/90 hover:bg-sky-500 border border-sky-300/40 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shrink-0';
+            btn.className = `bg-sky-600/90 hover:bg-sky-500 border border-sky-300/40 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${display} items-center gap-1.5 shrink-0`;
             text.innerText = 'กำลังเชื่อมต่อ...';
             btn.title = 'กำลังเชื่อมต่อฐานข้อมูลกลาง';
         } else if (state === 'error') {
-            btn.className = 'bg-rose-600/90 hover:bg-rose-500 border border-rose-300/40 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shrink-0';
+            btn.className = `bg-rose-600/90 hover:bg-rose-500 border border-rose-300/40 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${display} items-center gap-1.5 shrink-0`;
             text.innerText = 'ซิงค์ขัดข้อง';
             btn.title = detail || 'ไม่สามารถเชื่อมต่อฐานข้อมูลกลางได้';
         } else {
-            btn.className = 'bg-teal-800/80 hover:bg-teal-700 border border-teal-400/40 text-teal-100 px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0';
+            btn.className = `bg-teal-800/80 hover:bg-teal-700 border border-teal-400/40 text-teal-100 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${display} items-center gap-1.5 shrink-0`;
             text.innerText = 'เฉพาะเครื่องนี้';
             btn.title = 'ตอนนี้เก็บข้อมูลเฉพาะในเครื่องนี้ กดเพื่อตั้งค่าซิงค์ข้ามเครื่อง';
         }
