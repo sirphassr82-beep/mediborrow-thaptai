@@ -5,6 +5,7 @@ function initApp() {
     const staffSec = document.getElementById('staffDashboard');
     const navUser = document.getElementById('navUserSection');
     const navCloudBtn = document.getElementById('navCloudBtn');
+    const navStaffLoginBtn = document.getElementById('navStaffLoginBtn');
     const navCenterBadgeText = document.getElementById('navCenterBadgeText');
 
     if (!currentUser) {
@@ -18,6 +19,10 @@ function initApp() {
             navCloudBtn.classList.add('hidden');
             navCloudBtn.classList.remove('flex');
         }
+        if (navStaffLoginBtn) {
+            navStaffLoginBtn.classList.remove('hidden');
+            navStaffLoginBtn.classList.add('flex');
+        }
         navCenterBadgeText.innerText = 'ระบบยืม-คืนอุปกรณ์ทางการแพทย์ • รพ.สต. ทับใต้';
         return;
     }
@@ -25,6 +30,10 @@ function initApp() {
     authSec.classList.add('hidden');
     navUser.classList.remove('hidden');
     navUser.classList.add('flex');
+    if (navStaffLoginBtn) {
+        navStaffLoginBtn.classList.add('hidden');
+        navStaffLoginBtn.classList.remove('flex');
+    }
     if (navCloudBtn) {
         if (currentUser.role === 'staff') {
             navCloudBtn.classList.remove('hidden');

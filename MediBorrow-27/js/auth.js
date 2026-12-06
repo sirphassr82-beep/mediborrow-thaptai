@@ -30,24 +30,37 @@ function togglePasswordVisibility(inputId, btnEl) {
     }
 }
 
-function autoSelectLoginRole() {
-    const username = document.getElementById('loginUsername').value.trim();
-    if (!username) return;
-    const matched = users.find(u => u.username === username);
-    if (matched) {
-        const radio = document.querySelector(`input[name="loginRole"][value="${matched.role}"]`);
-        if (radio) radio.checked = true;
+function openStaffLoginModal() {
+    const modal = document.getElementById('staffLoginModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    const userInput = document.getElementById('staffLoginUsername');
+    if (userInput) {
+        setTimeout(() => userInput.focus(), 50);
     }
 }
 
+function closeStaffLoginModal() {
+    const modal = document.getElementById('staffLoginModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function autoSelectLoginRole() {
+    // Citizen login form and Staff login modal now have dedicated entry points.
+}
+
 function quickFill(role) {
-    document.querySelector(`input[name="loginRole"][value="${role}"]`).checked = true;
     if (role === 'citizen') {
+        switchAuthTab('login');
         document.getElementById('loginUsername').value = '032510123';
         document.getElementById('loginPassword').value = '123';
     } else {
-        document.getElementById('loginUsername').value = 'รพสต. ทับใต้';
-        document.getElementById('loginPassword').value = '123';
+        openStaffLoginModal();
+        document.getElementById('staffLoginUsername').value = 'รพสต. ทับใต้';
+        document.getElementById('staffLoginPassword').value = '123';
     }
 }
 
@@ -164,12 +177,7 @@ async function handleRegister(e) {
     document.getElementById('loginPassword').value = password;
 }
 
-async function handleLogin(e) {
-    e.preventDefault();
-    const role = document.querySelector('input[name="loginRole"]:checked').value;
-    const username = document.getElementById('loginUsername').value.trim();
-    const password = document.getElementById('loginPassword').value;
-
+async function authenticateAndLogin(role, username, password) {
     let candidates = users.filter(u => u.username === username && u.role === role);
     if (candidates.length === 0) {
         if (role === 'citizen' && username.replace(/[-\s]/g, '') === '032510123') {
@@ -187,8 +195,8 @@ async function handleLogin(e) {
     }
 
     if (!foundUser) {
-        Swal.fire('เข้าสู่ระบบไม่สำเร็จ', 'ชื่อผู้ใช้ รหัสผ่าน หรือประเภทผู้ใช้งานไม่ถูกต้อง', 'error');
-        return;
+        Swal.fire('เข้าสู่ระบบไม่สำเร็จ', 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+        return false;
     }
 
     // อัปเกรดรหัสผ่านเก่าที่เป็นข้อความธรรมดาให้เป็นแฮช SHA-256 อัตโนมัติ
@@ -201,7 +209,23 @@ async function handleLogin(e) {
 
     currentUser = foundUser;
     saveData();
+    closeStaffLoginModal();
     initApp();
+    return true;
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    await authenticateAndLogin('citizen', username, password);
+}
+
+async function handleStaffLogin(e) {
+    e.preventDefault();
+    const username = document.getElementById('staffLoginUsername').value.trim();
+    const password = document.getElementById('staffLoginPassword').value;
+    await authenticateAndLogin('staff', username, password);
 }
 
 function logout() {
