@@ -502,3 +502,152 @@ function refreshScannedQrModalOnCloudSync() {
         }
     }
 }
+
+// ==================== สแกนคิวอาร์โค้ดผ่านกล้อง / รูปภาพ / รหัสอุปกรณ์ ====================
+let qrCameraScanner = null;
+let isQrCameraRunning = false;
+
+function extractEquipCodeFromScanText(decodedText) {
+    const raw = String(decodedText || '').trim();
+    if (!raw) return '';
+    try {
+        if (/^https?:\/\//i.test(raw) || raw.includes('?equip=')) {
+            const urlObj = new URL(raw, window.location.origin);
+            const param = (urlObj.searchParams.get('equip') || '').trim();
+            if (param) return param;
+        }
+    } catch (_) {
+        const match = raw.match(/[?&]equip=([^&#]+)/i);
+        if (match && match[1]) {
+            try {
+                return decodeURIComponent(match[1]).trim();
+            } catch (__) {
+                return match[1].trim();
+            }
+        }
+    }
+    return raw;
+}
+
+async function stopQrCameraScanner() {
+    if (qrCameraScanner && isQrCameraRunning) {
+        try {
+            await qrCameraScanner.stop();
+        } catch (_) {
+            // ignore stop errors if stream already closed
+        }
+    }
+    isQrCameraRunning = false;
+    if (qrCameraScanner) {
+        try {
+            qrCameraScanner.clear();
+        } catch (_) {
+            // ignore clear errors
+        }
+        qrCameraScanner = null;
+    }
+}
+
+function closeQrCameraScannerModal() {
+    stopQrCameraScanner();
+    const modal = document.getElementById('qrCameraModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+
+function handleDecodedQrText(decodedText) {
+    const code = extractEquipCodeFromScanText(decodedText);
+    if (!code) return;
+    closeQrCameraScannerModal();
+    openScannedEquipmentModal(code);
+}
+
+async function openQrCameraScannerModal() {
+    const modal = document.getElementById('qrCameraModal');
+    const statusEl = document.getElementById('qrCameraStatus');
+    const readerEl = document.getElementById('qrCameraReader');
+    const manualInput = document.getElementById('manualQrCodeInput');
+    const fileInput = document.getElementById('qrImageUploadInput');
+    if (!modal || !readerEl) return;
+
+    await stopQrCameraScanner();
+    readerEl.innerHTML = '';
+    if (manualInput) manualInput.value = '';
+    if (fileInput) fileInput.value = '';
+    if (statusEl) {
+        statusEl.className = 'text-xs text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2';
+        statusEl.innerHTML = '<i class="fa-solid fa-camera mr-1.5"></i>กำลังเปิดกล้องเพื่อสแกน QR Code... กรุณาส่องไปที่สติกเกอร์บนอุปกรณ์';
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    if (typeof Html5Qrcode === 'undefined') {
+        if (statusEl) {
+            statusEl.className = 'text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2';
+            statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1.5"></i>ไม่สามารถโหลดโมดูลกล้องสแกนได้ กรุณาพิมพ์รหัสอุปกรณ์ด้านล่างแทน';
+        }
+        return;
+    }
+
+    try {
+        qrCameraScanner = new Html5Qrcode('qrCameraReader');
+        await qrCameraScanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => {
+                handleDecodedQrText(decodedText);
+            },
+            () => {
+                // ignore frame decode misses while scanning
+            }
+        );
+        isQrCameraRunning = true;
+    } catch (_) {
+        isQrCameraRunning = false;
+        if (statusEl) {
+            statusEl.className = 'text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2';
+            statusEl.innerHTML = '<i class="fa-solid fa-camera-slash mr-1.5"></i>ไม่สามารถเปิดกล้องได้ (อาจยังไม่อนุญาตกล้องหรือเครื่องไม่มีกล้อง) — สามารถอัปโหลดรูป QR Code หรือพิมพ์รหัสอุปกรณ์ด้านล่างแทนได้ครับ';
+        }
+    }
+}
+
+async function handleQrImageUpload(event) {
+    const file = event && event.target && event.target.files ? event.target.files[0] : null;
+    if (!file) return;
+
+    const statusEl = document.getElementById('qrCameraStatus');
+    if (typeof Html5Qrcode === 'undefined') {
+        Swal.fire('ไม่พร้อมใช้งาน', 'ไม่สามารถโหลดตัวอ่าน QR Code จากรูปภาพได้ กรุณาพิมพ์รหัสอุปกรณ์แทน', 'warning');
+        return;
+    }
+
+    try {
+        await stopQrCameraScanner();
+        const fileScanner = new Html5Qrcode('qrCameraReader');
+        const decoded = await fileScanner.scanFile(file, false);
+        try { fileScanner.clear(); } catch (_) { /* ignore */ }
+        handleDecodedQrText(decoded);
+    } catch (_) {
+        if (statusEl) {
+            statusEl.className = 'text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-xmark mr-1.5"></i>ไม่พบ QR Code ในรูปภาพที่เลือก กรุณาลองรูปอื่นที่คมชัดขึ้น หรือพิมพ์รหัสอุปกรณ์ด้านล่าง';
+        }
+    } finally {
+        if (event && event.target) event.target.value = '';
+    }
+}
+
+function handleManualQrCodeSubmit(e) {
+    if (e) e.preventDefault();
+    const input = document.getElementById('manualQrCodeInput');
+    const code = input ? extractEquipCodeFromScanText(input.value) : '';
+    if (!code) {
+        Swal.fire('กรุณากรอกรหัสอุปกรณ์', 'เช่น BED-001, WHC-001, OXY-001', 'warning');
+        return;
+    }
+    closeQrCameraScannerModal();
+    openScannedEquipmentModal(code);
+}
