@@ -9,8 +9,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css?v=20261206e">
+    <link rel="stylesheet" href="css/styles.css?v=20261209a">
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -184,6 +185,17 @@
                         <button id="tabRegister" onclick="switchAuthTab('register')" class="w-1/2 py-3.5 text-center font-semibold text-slate-500 hover:text-teal-600 hover:bg-slate-50/70 transition">
                             📝 สมัครสมาชิก (ผู้ยืม)
                         </button>
+                    </div>
+
+                    <!-- แถบแจ้งอุปกรณ์ที่สแกน QR ค้างไว้ก่อนเข้าสู่ระบบ -->
+                    <div id="authScanBanner" class="hidden mx-6 mt-4 bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-200 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs text-teal-900">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-qrcode"></i>
+                            </span>
+                            <span id="authScanBannerText" class="leading-snug"></span>
+                        </div>
+                        <button type="button" onclick="clearPendingBorrowSelection()" class="text-slate-400 hover:text-slate-600 text-base px-1 shrink-0" title="ยกเลิกการเลือกอุปกรณ์">×</button>
                     </div>
 
                     <!-- ฟอร์มเข้าสู่ระบบ (ประชาชน / ผู้ยืม) -->
@@ -624,6 +636,10 @@
                             <option value="borrowed">กำลังยืมอยู่</option>
                             <option value="maintenance">ชำรุด/ซ่อมบำรุง</option>
                         </select>
+                        <button onclick="openAllEquipmentQRsModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shadow transition shrink-0 flex items-center gap-1.5">
+                            <i class="fa-solid fa-qrcode"></i>
+                            <span>พิมพ์ QR ทั้งหมด</span>
+                        </button>
                         <button onclick="openAddEquipmentModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shadow transition shrink-0">
                             <i class="fa-solid fa-plus mr-1"></i> เพิ่มอุปกรณ์ใหม่
                         </button>
@@ -638,7 +654,7 @@
                                 <th class="p-4">หมวดหมู่</th>
                                 <th class="p-4">สถานะปัจจุบัน</th>
                                 <th class="p-4">เปลี่ยนสถานะด่วน</th>
-                                <th class="p-4 text-center">แก้ไข / ลบ</th>
+                                <th class="p-4 text-center">QR / แก้ไข / ลบ</th>
                             </tr>
                         </thead>
                         <tbody id="adminEquipmentTable" class="divide-y divide-slate-100 text-sm">
@@ -1358,19 +1374,60 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL 10: พิมพ์สติกเกอร์ QR Code ติดอุปกรณ์ ==================== -->
+    <div id="qrStickerModal" onclick="if(event.target===this) closeQrStickerModal()" class="fixed inset-0 bg-slate-900/55 backdrop-blur-sm hidden items-center justify-center z-50 p-3 sm:p-5">
+        <div id="qrStickerCard" class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col overflow-hidden animate-soft-in">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 px-5 py-3.5 bg-white shrink-0 no-print">
+                <h3 id="qrModalTitle" class="text-base sm:text-lg font-bold text-slate-800 truncate">
+                    <i class="fa-solid fa-qrcode mr-2 text-teal-600"></i>คิวอาร์โค้ดติดอุปกรณ์
+                </h3>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div id="qrSingleActionBar" class="hidden flex items-center gap-2"></div>
+                    <button type="button" onclick="window.print()" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i>
+                        <span>สั่งพิมพ์สติกเกอร์ / PDF</span>
+                    </button>
+                    <button type="button" onclick="closeQrStickerModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xl font-bold transition" title="ปิดหน้าต่าง">×</button>
+                </div>
+            </div>
+
+            <div id="qrStickerScrollBody" class="overflow-y-auto flex-1 p-4 sm:p-6 bg-slate-50/50 custom-scroll">
+                <div id="qrStickerBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 11: รายละเอียดอุปกรณ์จากการสแกน QR Code ==================== -->
+    <div id="scanEquipModal" onclick="if(event.target===this) closeScanEquipModal(true)" class="fixed inset-0 bg-slate-900/55 backdrop-blur-sm hidden items-center justify-center z-50 p-3 sm:p-5 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-teal-100 overflow-hidden animate-soft-in my-8">
+            <div class="h-1.5 bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-500"></div>
+            <div class="flex justify-between items-center border-b border-slate-100 px-5 py-3.5 bg-gradient-to-r from-teal-50/70 to-white">
+                <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-qrcode"></i>
+                    </span>
+                    <span>รายละเอียดอุปกรณ์ (สแกน QR)</span>
+                </h3>
+                <button type="button" onclick="closeScanEquipModal(true)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xl font-bold transition" title="ปิดหน้าต่าง">×</button>
+            </div>
+            <div id="scanEquipBody" class="p-5 sm:p-6 max-h-[80vh] overflow-y-auto custom-scroll"></div>
+        </div>
+    </div>
+
     <!-- Firebase Official Compat SDK (Auth + Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
     <!-- Scripts -->
-    <script src="js/seed.js?v=20261206e"></script>
-    <script src="js/db.js?v=20261206e"></script>
-    <script src="js/cloud.js?v=20261206e"></script>
-    <script src="js/notifications.js?v=20261206e"></script>
-    <script src="js/auth.js?v=20261206e"></script>
-    <script src="js/citizen.js?v=20261206e"></script>
-    <script src="js/staff.js?v=20261206e"></script>
-    <script src="js/app.js?v=20261206e"></script>
+    <script src="js/seed.js?v=20261209a"></script>
+    <script src="js/db.js?v=20261209a"></script>
+    <script src="js/cloud.js?v=20261209a"></script>
+    <script src="js/notifications.js?v=20261209a"></script>
+    <script src="js/auth.js?v=20261209a"></script>
+    <script src="js/citizen.js?v=20261209a"></script>
+    <script src="js/staff.js?v=20261209a"></script>
+    <script src="js/qr.js?v=20261209a"></script>
+    <script src="js/app.js?v=20261209a"></script>
 </body>
 </html>
