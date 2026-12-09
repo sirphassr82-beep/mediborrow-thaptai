@@ -260,6 +260,9 @@ function renderStaffEquipmentTable() {
                     </td>
                     <td class="p-4 text-center">
                         <div class="flex justify-center gap-1.5">
+                            <button onclick="openEquipmentQRModal(${eq.id})" class="text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition" title="ดู / พิมพ์ QR Code อุปกรณ์">
+                                <i class="fa-solid fa-qrcode"></i>
+                            </button>
                             <button onclick="openEditEquipmentModal(${eq.id})" class="text-teal-600 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 p-2 rounded-lg transition" title="แก้ไขข้อมูลอุปกรณ์">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
