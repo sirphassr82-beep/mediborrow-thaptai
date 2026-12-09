@@ -10,8 +10,9 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css?v=20261209a">
+    <link rel="stylesheet" href="css/styles.css?v=20261209b">
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -345,6 +346,10 @@
                         <span class="text-teal-100">เลขบัตรประชาชน:</span>
                         <strong id="citizenRefCode" class="font-mono ml-1">-</strong>
                     </div>
+                    <button id="citizenQrScanBtn" onclick="openQrCameraScannerModal()" class="bg-emerald-950/35 hover:bg-emerald-950/50 border border-white/30 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg backdrop-blur-sm hover:-translate-y-0.5 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>สแกนคิวอาร์โค้ด</span>
+                    </button>
                     <button onclick="refreshCitizenEquipment()" class="bg-white text-teal-800 hover:bg-teal-50 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-teal-950/15 hover:-translate-y-0.5 transition flex items-center">
                         <i class="fa-solid fa-rotate mr-1.5"></i> รีเฟรชสถานะ
                     </button>
@@ -1414,20 +1419,65 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL 12: สแกนคิวอาร์โค้ดด้วยกล้อง / รูปภาพ (ฝั่งผู้ยืม) ==================== -->
+    <div id="qrCameraModal" onclick="if(event.target===this) closeQrCameraScannerModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-3 sm:p-5 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-teal-100 overflow-hidden animate-soft-in my-8">
+            <div class="h-1.5 bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-500"></div>
+            <div class="flex justify-between items-center border-b border-slate-100 px-5 py-3.5 bg-gradient-to-r from-teal-50/70 to-white">
+                <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-camera"></i>
+                    </span>
+                    <span>สแกนคิวอาร์โค้ดอุปกรณ์</span>
+                </h3>
+                <button type="button" onclick="closeQrCameraScannerModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xl font-bold transition" title="ปิดหน้าต่าง">×</button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div id="qrCameraStatus" class="text-xs text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2">
+                    <i class="fa-solid fa-camera mr-1.5"></i>กำลังเตรียมกล้องสแกน QR Code...
+                </div>
+
+                <div id="qrCameraReader" class="w-full min-h-[220px] rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 flex items-center justify-center text-slate-400 text-xs"></div>
+
+                <div class="border-t border-slate-100 pt-3 space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            <i class="fa-regular fa-image text-teal-600 mr-1"></i> หรือเลือกรูปภาพ QR Code จากเครื่อง
+                        </label>
+                        <input type="file" id="qrImageUploadInput" accept="image/*" onchange="handleQrImageUpload(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 border border-slate-200 rounded-xl p-1">
+                    </div>
+
+                    <form onsubmit="handleManualQrCodeSubmit(event)" class="space-y-1.5">
+                        <label class="block text-xs font-semibold text-slate-700">
+                            <i class="fa-solid fa-keyboard text-teal-600 mr-1"></i> หรือพิมพ์รหัสอุปกรณ์ด้วยตัวเอง
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="manualQrCodeInput" placeholder="เช่น BED-001, WHC-001, OXY-001" class="flex-grow px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none font-mono">
+                            <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition shrink-0">
+                                ค้นหา
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Firebase Official Compat SDK (Auth + Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
     <!-- Scripts -->
-    <script src="js/seed.js?v=20261209a"></script>
-    <script src="js/db.js?v=20261209a"></script>
-    <script src="js/cloud.js?v=20261209a"></script>
-    <script src="js/notifications.js?v=20261209a"></script>
-    <script src="js/auth.js?v=20261209a"></script>
-    <script src="js/citizen.js?v=20261209a"></script>
-    <script src="js/staff.js?v=20261209a"></script>
-    <script src="js/qr.js?v=20261209a"></script>
-    <script src="js/app.js?v=20261209a"></script>
+    <script src="js/seed.js?v=20261209b"></script>
+    <script src="js/db.js?v=20261209b"></script>
+    <script src="js/cloud.js?v=20261209b"></script>
+    <script src="js/notifications.js?v=20261209b"></script>
+    <script src="js/auth.js?v=20261209b"></script>
+    <script src="js/citizen.js?v=20261209b"></script>
+    <script src="js/staff.js?v=20261209b"></script>
+    <script src="js/qr.js?v=20261209b"></script>
+    <script src="js/app.js?v=20261209b"></script>
 </body>
 </html>
