@@ -341,6 +341,9 @@ function openScannedEquipmentModal(equipOrParam) {
         actionAreaHtml = `
             ${staffDetails}
             <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+                ${isAvailable ? `<button type="button" onclick="closeScanEquipModal(true); openStaffBorrowModal(${eq.id});" class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">
+                    <i class="fa-solid fa-hand-holding-medical mr-1"></i> ทำรายการยืมให้ประชาชน
+                </button>` : ''}
                 <button type="button" onclick="closeScanEquipModal(true); switchAdminTab('equipment'); openEditEquipmentModal(${eq.id});" class="bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
                     <i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไข / เปลี่ยนสถานะ
                 </button>

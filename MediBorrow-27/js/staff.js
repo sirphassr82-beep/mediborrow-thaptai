@@ -1506,3 +1506,398 @@ function closeAllBorrowersMapModal() {
     document.getElementById('allBorrowersMapModal').classList.add('hidden');
     document.getElementById('allBorrowersMapModal').classList.remove('flex');
 }
+
+// ==================== ทำรายการยืมอุปกรณ์แทนประชาชน (ฝั่งเจ้าหน้าที่) ====================
+let sbMap = null;
+let sbMarker = null;
+let sbStreetLayer = null;
+let sbSatLayer = null;
+let sbSelectedLat = 12.528500;
+let sbSelectedLng = 99.898000;
+let sbUploadedDocBase64 = '';
+
+function updateStaffBorrowCoords(lat, lng) {
+    sbSelectedLat = lat;
+    sbSelectedLng = lng;
+    const latEl = document.getElementById('sbLatDisplay');
+    const lngEl = document.getElementById('sbLngDisplay');
+    if (latEl) latEl.innerText = lat.toFixed(6);
+    if (lngEl) lngEl.innerText = lng.toFixed(6);
+}
+
+function setStaffBorrowMapLayer(mode) {
+    if (!sbMap) return;
+    const btnStreet = document.getElementById('sbBtnStreet');
+    const btnSat = document.getElementById('sbBtnSat');
+    if (!btnStreet || !btnSat) return;
+
+    if (mode === 'satellite') {
+        if (sbMap.hasLayer(sbStreetLayer)) sbMap.removeLayer(sbStreetLayer);
+        if (!sbMap.hasLayer(sbSatLayer)) sbMap.addLayer(sbSatLayer);
+        btnSat.className = 'layer-btn-active border px-2.5 py-1 rounded-lg text-xs font-semibold transition';
+        btnStreet.className = 'layer-btn-inactive border px-2.5 py-1 rounded-lg text-xs font-semibold transition';
+    } else {
+        if (sbMap.hasLayer(sbSatLayer)) sbMap.removeLayer(sbSatLayer);
+        if (!sbMap.hasLayer(sbStreetLayer)) sbMap.addLayer(sbStreetLayer);
+        btnStreet.className = 'layer-btn-active border px-2.5 py-1 rounded-lg text-xs font-semibold transition';
+        btnSat.className = 'layer-btn-inactive border px-2.5 py-1 rounded-lg text-xs font-semibold transition';
+    }
+}
+
+function searchStaffBorrowLocation() {
+    const input = document.getElementById('sbMapSearchInput');
+    const query = input ? input.value.trim() : '';
+    if (!query) {
+        Swal.fire('กรอกคำค้นหา', 'กรุณาพิมพ์ชื่อสถานที่ หมู่บ้าน หรือตำบลใน อ.หัวหิน', 'info');
+        return;
+    }
+
+    const searchText = query.includes('หัวหิน') ? query : `${query} หัวหิน ประจวบคีรีขันธ์ ประเทศไทย`;
+    Swal.fire({ title: 'กำลังค้นหาตำแหน่งใน อ.หัวหิน...', didOpen: () => Swal.showLoading() });
+
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=th&limit=1&q=${encodeURIComponent(searchText)}`)
+        .then(res => res.json())
+        .then(data => {
+            Swal.close();
+            if (data && data.length > 0 && sbMap && sbMarker) {
+                const lat = parseFloat(data[0].lat);
+                const lng = parseFloat(data[0].lon);
+                sbMap.setView([lat, lng], 16);
+                sbMarker.setLatLng([lat, lng]);
+                updateStaffBorrowCoords(lat, lng);
+            } else {
+                Swal.fire('ไม่พบสถานที่', 'สามารถคลิกหรือลากหมุดบนแผนที่เพื่อเลือกตำแหน่งบ้านได้โดยตรง', 'warning');
+            }
+        })
+        .catch(() => {
+            Swal.close();
+            Swal.fire('ค้นหาไม่สำเร็จ', 'สามารถคลิกหรือลากหมุดบนแผนที่เพื่อเลือกตำแหน่งบ้านได้โดยตรง', 'info');
+        });
+}
+
+function getStaffBorrowGPS() {
+    if (!navigator.geolocation) {
+        Swal.fire('ไม่รองรับ', 'เบราว์เซอร์ของคุณไม่รองรับการดึงพิกัด GPS', 'warning');
+        return;
+    }
+    Swal.fire({ title: 'กำลังค้นหาตำแหน่ง GPS...', didOpen: () => Swal.showLoading() });
+    navigator.geolocation.getCurrentPosition(
+        (pos) => {
+            Swal.close();
+            if (sbMap && sbMarker) {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                sbMap.setView([lat, lng], 16);
+                sbMarker.setLatLng([lat, lng]);
+                updateStaffBorrowCoords(lat, lng);
+            }
+        },
+        () => {
+            Swal.close();
+            Swal.fire('ไม่สามารถดึงพิกัดได้', 'กรุณาอนุญาตการเข้าถึงตำแหน่ง หรือคลิกลากหมุดบนแผนที่ด้วยตนเอง', 'info');
+        }
+    );
+}
+
+function previewStaffBorrowDoc(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+            const maxWidth = 760;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            sbUploadedDocBase64 = canvas.toDataURL('image/jpeg', 0.68);
+            document.getElementById('sbDocPreviewImg').src = sbUploadedDocBase64;
+            document.getElementById('sbDocPreviewBox').classList.remove('hidden');
+        };
+        img.onerror = function () {
+            sbUploadedDocBase64 = e.target.result;
+            document.getElementById('sbDocPreviewImg').src = sbUploadedDocBase64;
+            document.getElementById('sbDocPreviewBox').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function clearStaffBorrowDoc() {
+    sbUploadedDocBase64 = '';
+    const fileEl = document.getElementById('sbDocFile');
+    if (fileEl) fileEl.value = '';
+    const box = document.getElementById('sbDocPreviewBox');
+    if (box) box.classList.add('hidden');
+}
+
+function syncStaffBorrowEndDateMin() {
+    const startInput = document.getElementById('sbStartDate');
+    const endInput = document.getElementById('sbEndDate');
+    if (!startInput || !endInput) return;
+    const startVal = startInput.value || getTodayISO();
+    endInput.min = startVal;
+    if (endInput.value && endInput.value < startVal) {
+        endInput.value = startVal;
+    }
+}
+
+function onSelectExistingBorrowerForStaff() {
+    const selectEl = document.getElementById('sbExistingBorrowerSelect');
+    if (!selectEl) return;
+    const username = selectEl.value;
+    if (!username) {
+        document.getElementById('sbFullname').value = '';
+        document.getElementById('sbIdCard').value = '';
+        document.getElementById('sbPhone').value = '';
+        document.getElementById('sbAddress').value = '';
+        document.getElementById('sbSubdistrict').value = 'ทับใต้';
+        return;
+    }
+
+    const citizen = users.find(u => u.username === username && u.role === 'citizen');
+    if (!citizen) return;
+    document.getElementById('sbFullname').value = citizen.fullname || '';
+    document.getElementById('sbIdCard').value = citizen.idCard || '';
+    document.getElementById('sbPhone').value = citizen.username || '';
+    document.getElementById('sbAddress').value = citizen.address || '';
+
+    const subMatch = (citizen.address || '').match(/ต\.([^\s]+)/);
+    document.getElementById('sbSubdistrict').value = subMatch && ALLOWED_SUBDISTRICTS.includes(subMatch[1]) ? subMatch[1] : 'ทับใต้';
+
+    const lastReq = requests.find(r => r.username === citizen.username && Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lng)));
+    if (lastReq && sbMap && sbMarker) {
+        const lat = Number(lastReq.lat);
+        const lng = Number(lastReq.lng);
+        sbMap.setView([lat, lng], 15);
+        sbMarker.setLatLng([lat, lng]);
+        updateStaffBorrowCoords(lat, lng);
+    }
+}
+
+function openStaffBorrowModal(preselectEquipId = null) {
+    const availableEquips = equipments.filter(eq => eq.status === 'available' && !hasPendingRequestForEquipment(eq.id));
+    if (availableEquips.length === 0) {
+        Swal.fire('ไม่มีอุปกรณ์ว่างในคลัง', 'ขณะนี้ไม่มีอุปกรณ์ที่สถานะพร้อมใช้งานสำหรับการยืม', 'warning');
+        return;
+    }
+
+    const form = document.getElementById('staffBorrowForm');
+    if (form) form.reset();
+    sbUploadedDocBase64 = '';
+    const docBox = document.getElementById('sbDocPreviewBox');
+    if (docBox) docBox.classList.add('hidden');
+
+    const borrowerSelect = document.getElementById('sbExistingBorrowerSelect');
+    if (borrowerSelect) {
+        const citizens = users.filter(u => u.role === 'citizen');
+        borrowerSelect.innerHTML = `<option value="">-- กรอกข้อมูลผู้ยืมใหม่ (ลงทะเบียนให้อัตโนมัติ) --</option>` +
+            citizens.map(c => `<option value="${escapeHTML(c.username)}">${escapeHTML(c.fullname)} (${escapeHTML(c.username)})</option>`).join('');
+    }
+
+    const equipSelect = document.getElementById('sbEquipId');
+    if (equipSelect) {
+        equipSelect.innerHTML = availableEquips.map(eq =>
+            `<option value="${eq.id}">[${escapeHTML(eq.code)}] ${escapeHTML(eq.name)} (${escapeHTML(eq.category)})</option>`
+        ).join('');
+        if (preselectEquipId && availableEquips.some(e => e.id === preselectEquipId)) {
+            equipSelect.value = String(preselectEquipId);
+        }
+    }
+
+    document.getElementById('sbSubdistrict').value = 'ทับใต้';
+    document.getElementById('sbApproveImmediately').checked = true;
+
+    const today = getTodayISO();
+    const startEl = document.getElementById('sbStartDate');
+    const endEl = document.getElementById('sbEndDate');
+    startEl.min = '';
+    startEl.value = today;
+
+    const defaultEnd = new Date();
+    defaultEnd.setDate(defaultEnd.getDate() + 14);
+    const ey = defaultEnd.getFullYear();
+    const em = String(defaultEnd.getMonth() + 1).padStart(2, '0');
+    const ed = String(defaultEnd.getDate()).padStart(2, '0');
+    endEl.min = today;
+    endEl.value = `${ey}-${em}-${ed}`;
+
+    sbSelectedLat = 12.528500;
+    sbSelectedLng = 99.898000;
+    updateStaffBorrowCoords(sbSelectedLat, sbSelectedLng);
+
+    const modal = document.getElementById('staffBorrowModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    setTimeout(() => {
+        if (!sbMap) {
+            sbStreetLayer = createStreetTileLayer();
+            sbSatLayer = createSatelliteTileLayer();
+
+            sbMap = L.map('staffBorrowMap', {
+                center: [sbSelectedLat, sbSelectedLng],
+                zoom: 14,
+                layers: [sbStreetLayer]
+            });
+
+            sbMarker = L.marker([sbSelectedLat, sbSelectedLng], { draggable: true }).addTo(sbMap);
+
+            sbMarker.on('dragend', () => {
+                const pos = sbMarker.getLatLng();
+                updateStaffBorrowCoords(pos.lat, pos.lng);
+            });
+
+            sbMap.on('click', (ev) => {
+                sbMarker.setLatLng(ev.latlng);
+                updateStaffBorrowCoords(ev.latlng.lat, ev.latlng.lng);
+            });
+        } else {
+            sbMap.invalidateSize();
+            sbMap.setView([sbSelectedLat, sbSelectedLng], 14);
+            sbMarker.setLatLng([sbSelectedLat, sbSelectedLng]);
+        }
+    }, 200);
+}
+
+function closeStaffBorrowModal() {
+    const modal = document.getElementById('staffBorrowModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+
+async function handleStaffBorrowSubmit(e) {
+    e.preventDefault();
+    const fullname = document.getElementById('sbFullname').value.trim();
+    const idCard = document.getElementById('sbIdCard').value.trim();
+    const phone = document.getElementById('sbPhone').value.trim();
+    const rawSubdistrict = document.getElementById('sbSubdistrict').value.trim();
+    const subdistrict = rawSubdistrict.replace(/^(ตำบล|ต\.)\s*/g, '');
+    const rawAddress = document.getElementById('sbAddress').value.trim();
+    const equipId = parseInt(document.getElementById('sbEquipId').value, 10);
+    const startDate = document.getElementById('sbStartDate').value;
+    const endDate = document.getElementById('sbEndDate').value;
+    const symptomNote = document.getElementById('sbSymptomNote').value.trim();
+    const approveNow = document.getElementById('sbApproveImmediately').checked;
+
+    if (!fullname || !rawAddress) {
+        Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณากรอกชื่อ-นามสกุล และที่อยู่ผู้ยืมให้ครบถ้วน', 'warning');
+        return;
+    }
+
+    if (!/^\d{13}$/.test(idCard)) {
+        Swal.fire('เลขบัตรประชาชนไม่ถูกต้อง', `กรุณากรอกเลขประจำตัวประชาชนเป็นตัวเลข 13 หลัก (ขณะนี้กรอก ${idCard.length} หลัก)`, 'error');
+        return;
+    }
+
+    if (!/^\d{9,10}$/.test(phone)) {
+        Swal.fire('เบอร์โทรศัพท์ไม่ถูกต้อง', 'กรุณากรอกเบอร์โทรศัพท์ติดต่อเป็นตัวเลข 9-10 หลัก', 'error');
+        return;
+    }
+
+    if (!ALLOWED_SUBDISTRICTS.includes(subdistrict)) {
+        Swal.fire('ตำบลไม่อยู่ในเขตบริการ', `กรุณาเลือกตำบลใน อ.หัวหิน: ${ALLOWED_SUBDISTRICTS.join(', ')}`, 'error');
+        return;
+    }
+
+    const eq = equipments.find(item => item.id === equipId);
+    if (!eq || eq.status !== 'available' || hasPendingRequestForEquipment(eq.id)) {
+        Swal.fire('ไม่สามารถทำรายการได้', 'อุปกรณ์ที่เลือกถูกยืมอยู่ ชำรุด หรือมีคำขอรออนุมัติแล้ว', 'error');
+        return;
+    }
+
+    if (!startDate || !endDate || endDate < startDate) {
+        Swal.fire('วันที่ไม่ถูกต้อง', 'วันที่กำหนดส่งคืนต้องไม่น้อยกว่าวันที่ยืม', 'error');
+        return;
+    }
+
+    const conflictStaff = users.find(u => u.username === phone && u.role === 'staff');
+    if (conflictStaff) {
+        Swal.fire('เบอร์โทรซ้ำกับบัญชีเจ้าหน้าที่', 'กรุณาใช้เบอร์โทรศัพท์ของผู้ยืมหรือญาติผู้ดูแล', 'error');
+        return;
+    }
+
+    const fullAddress = rawAddress.includes('อ.หัวหิน')
+        ? rawAddress
+        : `${rawAddress} ต.${subdistrict} อ.หัวหิน จ.ประจวบคีรีขันธ์`;
+
+    let citizen = users.find(u => u.username === phone && u.role === 'citizen');
+    if (!citizen) {
+        const defaultPwd = await hashPassword('123456');
+        citizen = {
+            username: phone,
+            password: defaultPwd,
+            fullname,
+            idCard,
+            address: fullAddress,
+            role: 'citizen'
+        };
+        users.push(citizen);
+    } else {
+        citizen.fullname = fullname;
+        citizen.idCard = idCard;
+        citizen.address = fullAddress;
+    }
+
+    const reqId = Date.now();
+    let docRef = SAMPLE_DOC_IMG;
+    if (sbUploadedDocBase64) {
+        docRef = await saveMediaToIDB(`req_${reqId}`, sbUploadedDocBase64);
+    }
+
+    const newReq = {
+        id: reqId,
+        username: phone,
+        fullname,
+        equipId: eq.id,
+        equipCode: eq.code,
+        equipName: eq.name,
+        startDate,
+        endDate,
+        symptomNote,
+        lat: sbSelectedLat,
+        lng: sbSelectedLng,
+        addressNote: fullAddress,
+        docImg: docRef,
+        status: approveNow ? 'approved' : 'pending',
+        createdByStaff: currentUser ? currentUser.fullname : 'เจ้าหน้าที่',
+        createdAt: new Date().toISOString()
+    };
+
+    if (approveNow) {
+        newReq.approvedAt = new Date().toISOString();
+        newReq.approvedBy = currentUser ? currentUser.fullname : 'เจ้าหน้าที่';
+        newReq.approvedByUsername = currentUser ? currentUser.username : '';
+        eq.status = 'borrowed';
+    }
+
+    requests.unshift(newReq);
+    saveData();
+    closeStaffBorrowModal();
+    renderStaffView();
+
+    Swal.fire({
+        title: approveNow ? 'บันทึกและส่งมอบอุปกรณ์สำเร็จ!' : 'บันทึกคำขอยืมแทนประชาชนแล้ว!',
+        html: `บันทึกรายการยืม <b>${escapeHTML(eq.name)} (${escapeHTML(eq.code)})</b> ให้ <b>${escapeHTML(fullname)}</b> เรียบร้อยแล้ว`,
+        icon: 'success',
+        showDenyButton: true,
+        confirmButtonColor: '#0d9488',
+        denyButtonColor: '#2563eb',
+        confirmButtonText: 'ตกลง',
+        denyButtonText: '🖨️ พิมพ์ใบขอยืมทันที'
+    }).then((res) => {
+        if (res.isDenied) {
+            openPrintRequestSlip(reqId);
+        }
+    });
+}
