@@ -1821,6 +1821,12 @@ async function handleStaffBorrowSubmit(e) {
         return;
     }
 
+    const docInput = document.getElementById('sbDocFile');
+    if (!sbUploadedDocBase64 || !docInput || !docInput.files || docInput.files.length === 0) {
+        Swal.fire('กรุณาแนบเอกสาร', 'กรุณาแนบรูปถ่ายบัตรประชาชน หรือ ใบรับรองแพทย์ ก่อนทำรายการยืมอุปกรณ์', 'warning');
+        return;
+    }
+
     const conflictStaff = users.find(u => u.username === phone && u.role === 'staff');
     if (conflictStaff) {
         Swal.fire('เบอร์โทรซ้ำกับบัญชีเจ้าหน้าที่', 'กรุณาใช้เบอร์โทรศัพท์ของผู้ยืมหรือญาติผู้ดูแล', 'error');
