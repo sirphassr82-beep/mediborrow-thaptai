@@ -509,6 +509,7 @@ function refreshScannedQrModalOnCloudSync() {
 // ==================== สแกนคิวอาร์โค้ดผ่านกล้อง / รูปภาพ / รหัสอุปกรณ์ ====================
 let qrCameraScanner = null;
 let isQrCameraRunning = false;
+let qrCameraSelectionMode = 'view'; // 'view' | 'staff-borrow-select'
 
 function extractEquipCodeFromScanText(decodedText) {
     const raw = String(decodedText || '').trim();
@@ -553,6 +554,7 @@ async function stopQrCameraScanner() {
 
 function closeQrCameraScannerModal() {
     stopQrCameraScanner();
+    qrCameraSelectionMode = 'view';
     const modal = document.getElementById('qrCameraModal');
     if (modal) {
         modal.classList.add('hidden');
@@ -560,14 +562,50 @@ function closeQrCameraScannerModal() {
     }
 }
 
-function handleDecodedQrText(decodedText) {
-    const code = extractEquipCodeFromScanText(decodedText);
-    if (!code) return;
+function applyScannedCodeResult(code) {
+    const mode = qrCameraSelectionMode;
     closeQrCameraScannerModal();
+
+    if (mode === 'staff-borrow-select') {
+        const eq = findEquipmentByScanParam(code);
+        if (!eq) {
+            Swal.fire('ไม่พบอุปกรณ์', `ไม่พบข้อมูลอุปกรณ์สำหรับรหัส "${code}"`, 'warning');
+            return;
+        }
+        if (eq.status !== 'available' || hasPendingRequestForEquipment(eq.id)) {
+            Swal.fire('ไม่สามารถเลือกอุปกรณ์นี้ได้', `อุปกรณ์ ${eq.code} (${eq.name}) มีสถานะ "${equipmentStatusLabel(eq.status)}" หรือมีคำขอรออนุมัติอยู่แล้ว`, 'error');
+            return;
+        }
+        const selectEl = document.getElementById('sbEquipId');
+        if (selectEl) {
+            selectEl.value = String(eq.id);
+        }
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: `เลือก [${eq.code}] ${eq.name} แล้ว`,
+            timer: 2000,
+            showConfirmButton: false
+        });
+        return;
+    }
+
     openScannedEquipmentModal(code);
 }
 
-async function openQrCameraScannerModal() {
+function handleDecodedQrText(decodedText) {
+    const code = extractEquipCodeFromScanText(decodedText);
+    if (!code) return;
+    applyScannedCodeResult(code);
+}
+
+function openQrScannerForStaffBorrow() {
+    openQrCameraScannerModal('staff-borrow-select');
+}
+
+async function openQrCameraScannerModal(mode = 'view') {
+    qrCameraSelectionMode = mode === 'staff-borrow-select' ? 'staff-borrow-select' : 'view';
     const modal = document.getElementById('qrCameraModal');
     const statusEl = document.getElementById('qrCameraStatus');
     const readerEl = document.getElementById('qrCameraReader');
@@ -651,6 +689,5 @@ function handleManualQrCodeSubmit(e) {
         Swal.fire('กรุณากรอกรหัสอุปกรณ์', 'เช่น BED-001, WHC-001, OXY-001', 'warning');
         return;
     }
-    closeQrCameraScannerModal();
-    openScannedEquipmentModal(code);
+    applyScannedCodeResult(code);
 }
