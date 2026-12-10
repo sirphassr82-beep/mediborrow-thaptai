@@ -139,6 +139,13 @@ body {
     z-index: 10;
 }
 
+#staffBorrowMap {
+    height: 220px;
+    width: 100%;
+    border-radius: 0.875rem;
+    z-index: 10;
+}
+
 .custom-map-dot {
     border: 3px solid #ffffff;
     border-radius: 9999px;
@@ -182,10 +189,12 @@ body {
     body * {
         visibility: hidden;
     }
-    #printSlipModal, #printSlipModal * {
+    #printSlipModal:not(.hidden), #printSlipModal:not(.hidden) *,
+    #qrStickerModal:not(.hidden), #qrStickerModal:not(.hidden) * {
         visibility: visible;
     }
-    #printSlipModal {
+    #printSlipModal:not(.hidden),
+    #qrStickerModal:not(.hidden) {
         position: fixed !important;
         left: 0 !important;
         top: 0 !important;
@@ -200,12 +209,27 @@ body {
         display: none !important;
     }
     #printSlipCard,
-    #printSlipScrollBody {
+    #printSlipScrollBody,
+    #qrStickerCard,
+    #qrStickerScrollBody {
         max-height: none !important;
         height: auto !important;
         overflow: visible !important;
         box-shadow: none !important;
+        border: none !important;
         padding: 0 !important;
+    }
+    #qrStickerBody {
+        padding: 8px !important;
+    }
+    #qrStickerBody .grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+    .qr-sticker-card {
+        box-shadow: none !important;
+        padding: 10px !important;
     }
     #printSlipArea {
         border: none !important;
