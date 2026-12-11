@@ -107,7 +107,7 @@ function applyEquipmentFilters() {
         let badgeText = 'กำลังยืมอยู่';
         let dotColor = 'bg-amber-500';
         let borderClass = 'border-amber-200/80 hover:border-amber-300';
-        let topStrip = 'from-amber-400 to-orange-400';
+        let topStrip = 'from-amber-400 via-orange-400 to-yellow-400';
         let actionBtn = `
             <button disabled class="w-full bg-slate-100 text-slate-400 font-medium py-2.5 rounded-xl text-sm cursor-not-allowed">
                 ถูกยืมใช้งานอยู่
@@ -119,18 +119,18 @@ function applyEquipmentFilters() {
             badgeText = 'ชำรุด / ซ่อมบำรุง';
             dotColor = 'bg-rose-600';
             borderClass = 'border-rose-200/80 hover:border-rose-300';
-            topStrip = 'from-rose-400 to-red-500';
+            topStrip = 'from-rose-400 via-pink-500 to-red-500';
             actionBtn = `
                 <button disabled class="w-full bg-rose-50 text-rose-400 border border-rose-100 font-medium py-2.5 rounded-xl text-sm cursor-not-allowed">
                     <i class="fa-solid fa-wrench mr-1"></i> งดให้บริการชั่วคราว
                 </button>
             `;
         } else if (isPendingHold) {
-            badgeClass = 'bg-blue-50 text-blue-700 border border-blue-200';
+            badgeClass = 'bg-gradient-to-r from-sky-50 to-blue-50 text-blue-700 border border-blue-200';
             badgeText = 'มีคำขอรออนุมัติ';
             dotColor = 'bg-blue-600';
             borderClass = 'border-blue-200/80 hover:border-blue-300';
-            topStrip = 'from-sky-400 to-blue-500';
+            topStrip = 'from-sky-400 via-blue-500 to-indigo-500';
             actionBtn = `
                 <button disabled class="w-full bg-blue-50 text-blue-500 border border-blue-100 font-medium py-2.5 rounded-xl text-sm cursor-not-allowed">
                     <i class="fa-solid fa-hourglass-half mr-1"></i> รอเจ้าหน้าที่ตรวจสอบคำขอ
@@ -140,10 +140,10 @@ function applyEquipmentFilters() {
             badgeClass = 'status-green';
             badgeText = 'พร้อมใช้งาน (ยืมได้)';
             dotColor = 'bg-emerald-500 animate-pulse';
-            borderClass = 'border-emerald-200/80 hover:border-teal-300';
-            topStrip = 'from-teal-500 to-emerald-500';
+            borderClass = 'border-teal-200/80 hover:border-teal-300';
+            topStrip = 'from-teal-400 via-emerald-400 to-cyan-400';
             actionBtn = `
-                <button onclick="openBorrowModal(${eq.id})" class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition duration-200 shadow-md shadow-teal-600/20 hover:shadow-lg hover:shadow-teal-600/25 flex items-center justify-center gap-1.5">
+                <button onclick="openBorrowModal(${eq.id})" class="btn-shimmer w-full bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-600 hover:from-teal-600 hover:via-emerald-600 hover:to-cyan-700 text-white font-semibold py-2.5 rounded-xl text-sm transition duration-200 shadow-lg shadow-teal-500/25 hover:shadow-xl hover:shadow-teal-500/30 flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-hand-holding-heart"></i> <span>ยื่นคำขอยืมอุปกรณ์นี้</span>
                 </button>
             `;
@@ -158,27 +158,28 @@ function applyEquipmentFilters() {
         const safeNote = eq.note ? `<p class="text-[11px] text-slate-500 mt-1.5 line-clamp-2 leading-relaxed"><i class="fa-solid fa-circle-info mr-1 text-teal-600"></i>${escapeHTML(eq.note)}</p>` : '';
 
         const mediaHtml = eqImg
-            ? `<div class="w-full h-40 rounded-2xl bg-gradient-to-b from-slate-50 via-white to-teal-50/40 flex items-center justify-center mb-3.5 border border-slate-100/90 overflow-hidden p-3 group">
-                   <img src="${eqImg}" ${refAttr} alt="${safeName}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300 drop-shadow-sm" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            ? `<div class="w-full h-40 rounded-2xl bg-gradient-to-br from-teal-50/75 via-white to-cyan-50/70 flex items-center justify-center mb-3.5 border border-teal-100/70 overflow-hidden p-3 group relative">
+                   <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(20,184,166,0.08),transparent_68%)] pointer-events-none"></div>
+                   <img src="${eqImg}" ${refAttr} alt="${safeName}" class="relative z-10 max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300 drop-shadow-sm" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
                    <div class="hidden w-full h-full rounded-xl bg-slate-50 flex items-center justify-center"><i class="fa-solid ${getCategoryIcon(eq.category)} text-4xl"></i></div>
                </div>`
-            : `<div class="w-full h-40 rounded-2xl bg-gradient-to-b from-slate-50 to-teal-50/40 flex items-center justify-center mb-3.5 border border-slate-100">
+            : `<div class="w-full h-40 rounded-2xl bg-gradient-to-br from-teal-50/70 to-cyan-50/60 flex items-center justify-center mb-3.5 border border-teal-100/70">
                    <i class="fa-solid ${getCategoryIcon(eq.category)} text-4xl"></i>
                </div>`;
 
         return `
-            <div class="bg-white rounded-3xl shadow-sm border ${borderClass} overflow-hidden flex flex-col justify-between hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-[0_10px_28px_-12px_rgba(13,148,136,0.16)] border ${borderClass} overflow-hidden flex flex-col justify-between hover:shadow-[0_20px_40px_-14px_rgba(13,148,136,0.26)] hover:-translate-y-1.5 transition-all duration-300">
                 <div>
                     <div class="h-1.5 bg-gradient-to-r ${topStrip}"></div>
                     <div class="p-5 pb-0">
                         <div class="flex justify-between items-center mb-3 gap-2">
-                            <span class="text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 px-2.5 py-1 rounded-lg">${safeCode}</span>
+                            <span class="text-[11px] font-mono font-semibold bg-slate-100/90 text-slate-700 border border-slate-200/80 px-2.5 py-1 rounded-lg">${safeCode}</span>
                             <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center ${badgeClass}">
                                 <span class="w-2 h-2 rounded-full ${dotColor} mr-1.5 shrink-0"></span>${badgeText}
                             </span>
                         </div>
                         ${mediaHtml}
-                        <span class="inline-block text-[11px] text-teal-700 bg-teal-50 border border-teal-100 px-2 py-0.5 rounded-md font-semibold">${safeCat}</span>
+                        <span class="inline-block text-[11px] text-teal-700 bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-100 px-2.5 py-0.5 rounded-full font-semibold">${safeCat}</span>
                         <h3 class="font-bold text-slate-800 text-base mt-1.5 leading-snug">${safeName}</h3>
                         ${safeNote}
                     </div>

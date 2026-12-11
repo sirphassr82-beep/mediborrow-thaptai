@@ -385,11 +385,11 @@ function renderStaffUsersTable() {
         const registeredDate = formatThaiShortDate(s.createdAt);
 
         const topBarStyle = isAdminRole
-            ? 'from-indigo-500 to-violet-500'
-            : 'from-teal-500 to-emerald-500';
+            ? 'from-indigo-500 via-violet-500 to-fuchsia-500'
+            : 'from-teal-400 via-emerald-500 to-cyan-500';
 
         return `
-            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col justify-between">
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-white shadow-[0_10px_28px_-12px_rgba(13,148,136,0.16)] hover:shadow-[0_20px_40px_-14px_rgba(13,148,136,0.25)] hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between">
                 <div>
                     <div class="h-1 bg-gradient-to-r ${topBarStyle}"></div>
                     <div class="p-5 pb-0">
