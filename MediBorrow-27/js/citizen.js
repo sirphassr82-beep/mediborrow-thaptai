@@ -548,6 +548,12 @@ async function submitBorrowRequest(e) {
         return;
     }
 
+    const docInput = document.getElementById('borrowDocFile');
+    if (!uploadedDocBase64 || !docInput || !docInput.files || docInput.files.length === 0) {
+        Swal.fire('กรุณาแนบเอกสาร', 'กรุณาแนบรูปถ่ายบัตรประชาชน หรือ ใบรับรองแพทย์ ก่อนส่งคำขอยืมอุปกรณ์', 'warning');
+        return;
+    }
+
     const reqId = Date.now();
     let docRef = SAMPLE_DOC_IMG;
     if (uploadedDocBase64) {
