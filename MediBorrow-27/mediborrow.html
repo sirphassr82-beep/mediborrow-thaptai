@@ -12,12 +12,12 @@
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css?v=20261211d">
+    <link rel="stylesheet" href="css/styles.css?v=20261211e">
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
     <!-- Navbar -->
-    <nav class="bg-gradient-to-r from-teal-900 via-teal-700 to-emerald-700 backdrop-blur-md border-b border-white/15 text-white shadow-lg sticky top-0 z-40 no-print">
+    <nav class="bg-gradient-to-r from-teal-900 via-emerald-700 to-cyan-700 backdrop-blur-md border-b border-white/20 text-white shadow-[0_8px_28px_-6px_rgba(13,148,136,0.4)] sticky top-0 z-40 no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center gap-2">
                 <div class="flex items-center space-x-2.5 shrink-0">
@@ -75,60 +75,62 @@
         <section id="authSection" class="max-w-5xl mx-auto mt-4 sm:mt-8 no-print animate-soft-in">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 <!-- ฝั่งซ้าย: แบนเนอร์ต้อนรับและสัญลักษณ์อุปกรณ์ -->
-                <div class="lg:col-span-5 bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 text-white rounded-3xl p-6 sm:p-8 shadow-[0_24px_60px_-15px_rgba(13,148,136,0.35)] flex flex-col justify-between relative overflow-hidden">
-                    <div class="absolute inset-0 hero-dots opacity-40 pointer-events-none"></div>
-                    <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-emerald-300/20 blur-2xl pointer-events-none"></div>
-                    <div class="absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-cyan-300/15 blur-2xl pointer-events-none"></div>
+                <div class="lg:col-span-5 bg-gradient-to-br from-teal-800 via-emerald-600 to-cyan-600 text-white rounded-3xl p-6 sm:p-8 shadow-[0_26px_65px_-15px_rgba(13,148,136,0.42)] flex flex-col justify-between relative overflow-hidden border border-white/20">
+                    <div class="absolute inset-0 hero-dots opacity-45 pointer-events-none"></div>
+                    <div class="float-orb absolute -right-12 -top-12 w-48 h-48 rounded-full bg-cyan-300/25 blur-2xl pointer-events-none"></div>
+                    <div class="float-orb-slow absolute -left-10 -bottom-10 w-44 h-44 rounded-full bg-emerald-300/25 blur-2xl pointer-events-none"></div>
+                    <div class="float-orb absolute right-10 bottom-20 w-24 h-24 rounded-full bg-amber-200/15 blur-xl pointer-events-none"></div>
                     <div class="absolute -right-8 -top-8 text-8xl opacity-10 select-none pointer-events-none">🏥</div>
                     <div class="absolute -left-6 -bottom-6 text-8xl opacity-10 select-none pointer-events-none">🩺</div>
 
                     <div class="relative z-10 space-y-5">
-                        <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-1.5 rounded-full text-xs font-medium shadow-sm">
-                            <span>🏥</span>
+                        <div class="inline-flex items-center gap-2 bg-white/18 backdrop-blur-md border border-white/30 px-3.5 py-1.5 rounded-full text-xs font-medium shadow-sm">
+                            <span class="sparkle-twinkle">✨</span>
                             <span>รพ.สต. ทับใต้ • อ.หัวหิน จ.ประจวบคีรีขันธ์</span>
                         </div>
 
                         <div class="flex items-center gap-3.5">
-                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-white to-teal-50 text-3xl flex items-center justify-center shadow-lg ring-4 ring-white/20 shrink-0">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-white via-teal-50 to-cyan-50 text-3xl flex items-center justify-center shadow-xl ring-4 ring-white/25 shrink-0">
                                 🩺
                             </div>
                             <div>
-                                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
-                                    MediBorrow 💚
+                                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight flex items-center gap-1.5">
+                                    <span>MediBorrow</span>
+                                    <span class="sparkle-twinkle text-2xl">💚</span>
                                 </h1>
                                 <p class="text-teal-100 text-sm">ระบบยืม-คืนอุปกรณ์ทางการแพทย์</p>
                             </div>
                         </div>
 
                         <p class="text-xs sm:text-sm text-teal-50/95 leading-relaxed">
-                            บริการยืม-คืนอุปกรณ์ดูแลผู้ป่วยที่บ้านสำหรับประชาชนในเขตอำเภอหัวหิน สะดวก รวดเร็ว ตรวจสอบสถานะอุปกรณ์ได้ทันที ✨
+                            บริการยืม-คืนอุปกรณ์ดูแลผู้ป่วยที่บ้านสำหรับประชาชนในเขตอำเภอหัวหิน สะดวก รวดเร็ว ตรวจสอบสถานะอุปกรณ์ได้ทันที <span class="sparkle-twinkle">✨</span>
                         </p>
 
                         <!-- การ์ดสัญลักษณ์หมวดอุปกรณ์ -->
                         <div class="grid grid-cols-2 gap-2.5 pt-1">
-                            <div class="bg-white/15 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex items-center gap-2.5 transition duration-200 hover:-translate-y-0.5">
-                                <span class="text-2xl">🛏️</span>
+                            <div class="bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 rounded-2xl p-3 flex items-center gap-2.5 transition duration-200 hover:-translate-y-1 shadow-sm">
+                                <span class="text-2xl drop-shadow">🛏️</span>
                                 <div>
                                     <div class="text-xs font-semibold">เตียงผู้ป่วย</div>
                                     <div class="text-[11px] text-teal-100">2 ไกร์ / 3 ไกร์</div>
                                 </div>
                             </div>
-                            <div class="bg-white/15 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex items-center gap-2.5 transition duration-200 hover:-translate-y-0.5">
-                                <span class="text-2xl">🦽</span>
+                            <div class="bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 rounded-2xl p-3 flex items-center gap-2.5 transition duration-200 hover:-translate-y-1 shadow-sm">
+                                <span class="text-2xl drop-shadow">🦽</span>
                                 <div>
                                     <div class="text-xs font-semibold">รถเข็นวีลแชร์</div>
                                     <div class="text-[11px] text-teal-100">พับได้ / เอนนอน</div>
                                 </div>
                             </div>
-                            <div class="bg-white/15 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex items-center gap-2.5 transition duration-200 hover:-translate-y-0.5">
-                                <span class="text-2xl">🫧</span>
+                            <div class="bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 rounded-2xl p-3 flex items-center gap-2.5 transition duration-200 hover:-translate-y-1 shadow-sm">
+                                <span class="text-2xl drop-shadow">🫧</span>
                                 <div>
                                     <div class="text-xs font-semibold">ถังออกซิเจน</div>
                                     <div class="text-[11px] text-teal-100">พร้อมเกจ์วัด 1.5 คิว</div>
                                 </div>
                             </div>
-                            <div class="bg-white/15 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-2xl p-3 flex items-center gap-2.5 transition duration-200 hover:-translate-y-0.5">
-                                <span class="text-2xl">🦯</span>
+                            <div class="bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 rounded-2xl p-3 flex items-center gap-2.5 transition duration-200 hover:-translate-y-1 shadow-sm">
+                                <span class="text-2xl drop-shadow">🦯</span>
                                 <div>
                                     <div class="text-xs font-semibold">ไม้เท้า / วอล์คเกอร์</div>
                                     <div class="text-[11px] text-teal-100">ช่วยพยุงเดิน</div>
@@ -176,8 +178,8 @@
                 </div>
 
                 <!-- ฝั่งขวา: กล่องเข้าสู่ระบบและสมัครสมาชิก -->
-                <div class="lg:col-span-7 bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.14)] overflow-hidden border border-teal-100/80 flex flex-col">
-                    <div class="h-1.5 bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-500"></div>
+                <div class="lg:col-span-7 bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_26px_65px_-15px_rgba(13,148,136,0.24)] overflow-hidden border border-white flex flex-col">
+                    <div class="h-1.5 bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-400"></div>
 
                     <div class="flex border-b border-slate-200">
                         <button id="tabLogin" onclick="switchAuthTab('login')" class="w-1/2 py-3.5 text-center font-semibold text-teal-700 border-b-2 border-teal-600 bg-gradient-to-b from-teal-50/80 to-white transition">
@@ -223,7 +225,7 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-teal-600/25 hover:shadow-xl hover:-translate-y-0.5 transition duration-200 flex items-center justify-center gap-2">
+                        <button type="submit" class="btn-shimmer w-full bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-600 hover:from-teal-600 hover:via-emerald-600 hover:to-cyan-700 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-teal-500/30 hover:shadow-xl hover:-translate-y-0.5 transition duration-200 flex items-center justify-center gap-2">
                             <span>🚀</span>
                             <span>เข้าสู่ระบบ</span>
                         </button>
@@ -327,26 +329,29 @@
                 </div>
             </div>
 
-            <div class="bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 rounded-3xl p-5 sm:p-7 text-white shadow-[0_20px_50px_-15px_rgba(13,148,136,0.38)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative overflow-hidden">
-                <div class="absolute inset-0 hero-dots opacity-35 pointer-events-none"></div>
-                <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-emerald-300/20 blur-2xl pointer-events-none"></div>
+            <div class="bg-gradient-to-br from-teal-800 via-emerald-600 to-cyan-600 rounded-3xl p-5 sm:p-7 text-white shadow-[0_24px_55px_-15px_rgba(13,148,136,0.42)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative overflow-hidden border border-white/20 animate-soft-in">
+                <div class="absolute inset-0 hero-dots opacity-40 pointer-events-none"></div>
+                <div class="float-orb absolute -right-12 -top-12 w-44 h-44 rounded-full bg-cyan-300/25 blur-2xl pointer-events-none"></div>
+                <div class="float-orb-slow absolute -left-8 -bottom-10 w-36 h-36 rounded-full bg-emerald-200/20 blur-2xl pointer-events-none"></div>
                 <div class="relative z-10">
-                    <div class="inline-flex items-center bg-white/15 backdrop-blur-md border border-white/20 px-3 py-1 rounded-full text-xs font-medium mb-2.5">
+                    <div class="inline-flex items-center bg-white/18 backdrop-blur-md border border-white/25 px-3 py-1 rounded-full text-xs font-medium mb-2.5 shadow-sm">
+                        <span class="sparkle-twinkle mr-1.5">✨</span>
                         <i class="fa-solid fa-hospital-user mr-1.5"></i> ระบบยืม-คืนอุปกรณ์ทางการแพทย์ • รพ.สต. ทับใต้
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-bold tracking-tight">
-                        ยินดีต้อนรับ <span id="citizenWelcomeName">ผู้ใช้งาน</span>
+                    <h2 class="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
+                        <span>ยินดีต้อนรับ <span id="citizenWelcomeName">ผู้ใช้งาน</span></span>
+                        <span class="sparkle-twinkle text-lg">💚</span>
                     </h2>
                     <p class="text-teal-100 text-xs sm:text-sm mt-1" id="citizenWelcomeSub">
                         ตำบลทับใต้ อำเภอหัวหิน จังหวัดประจวบคีรีขันธ์
                     </p>
                 </div>
                 <div class="relative z-10 flex flex-wrap items-center gap-2.5">
-                    <div class="bg-white/15 backdrop-blur-md border border-white/20 px-4 py-2.5 rounded-xl text-xs sm:text-sm">
+                    <div class="bg-white/18 backdrop-blur-md border border-white/25 px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm">
                         <span class="text-teal-100">เลขบัตรประชาชน:</span>
                         <strong id="citizenRefCode" class="font-mono ml-1">-</strong>
                     </div>
-                    <button id="citizenQrScanBtn" onclick="openQrCameraScannerModal()" class="bg-emerald-950/35 hover:bg-emerald-950/50 border border-white/30 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg backdrop-blur-sm hover:-translate-y-0.5 transition flex items-center gap-1.5">
+                    <button id="citizenQrScanBtn" onclick="openQrCameraScannerModal()" class="btn-shimmer bg-gradient-to-r from-indigo-500/80 to-cyan-500/80 hover:from-indigo-500 hover:to-cyan-500 border border-white/35 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg backdrop-blur-sm hover:-translate-y-0.5 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-qrcode"></i>
                         <span>สแกนคิวอาร์โค้ด</span>
                     </button>
@@ -463,18 +468,20 @@
             </div>
 
             <!-- แบนเนอร์หัวข้อระบบจัดการหลังบ้าน -->
-            <div class="bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 rounded-3xl p-5 sm:p-7 text-white shadow-[0_20px_50px_-15px_rgba(13,148,136,0.38)] relative overflow-hidden">
-                <div class="absolute inset-0 hero-dots opacity-35 pointer-events-none"></div>
-                <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-emerald-300/20 blur-2xl pointer-events-none"></div>
+            <div class="bg-gradient-to-br from-teal-800 via-emerald-700 to-cyan-600 rounded-3xl p-5 sm:p-7 text-white shadow-[0_24px_55px_-15px_rgba(13,148,136,0.42)] relative overflow-hidden border border-white/20 animate-soft-in">
+                <div class="absolute inset-0 hero-dots opacity-40 pointer-events-none"></div>
+                <div class="float-orb absolute -right-12 -top-12 w-48 h-48 rounded-full bg-cyan-300/25 blur-2xl pointer-events-none"></div>
+                <div class="float-orb-slow absolute -left-8 -bottom-10 w-40 h-40 rounded-full bg-emerald-200/20 blur-2xl pointer-events-none"></div>
                 <div class="absolute -right-6 -top-8 text-8xl opacity-10 select-none pointer-events-none">🏥</div>
                 <div class="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
                     <div class="space-y-1.5">
-                        <div class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-md border border-white/20 px-3 py-1 rounded-full text-xs font-medium text-teal-50">
+                        <div class="inline-flex items-center gap-1.5 bg-white/18 backdrop-blur-md border border-white/25 px-3 py-1 rounded-full text-xs font-medium text-teal-50 shadow-sm">
+                            <span class="sparkle-twinkle">✨</span>
                             <i class="fa-solid fa-hospital"></i>
                             <span>รพ.สต. ทับใต้ • อำเภอหัวหิน จังหวัดประจวบคีรีขันธ์</span>
                         </div>
                         <h2 class="text-xl sm:text-2xl font-bold flex items-center gap-2.5 tracking-tight">
-                            <span class="w-11 h-11 rounded-2xl bg-white/20 border border-white/25 backdrop-blur-md flex items-center justify-center shrink-0 shadow-sm">
+                            <span class="w-11 h-11 rounded-2xl bg-white/20 border border-white/30 backdrop-blur-md flex items-center justify-center shrink-0 shadow-md">
                                 <i class="fa-solid fa-user-nurse text-lg"></i>
                             </span>
                             <span>ระบบจัดการหลังบ้าน อนามัยทับใต้</span>
@@ -484,7 +491,7 @@
 
                     <div class="flex flex-col items-stretch sm:items-end gap-2.5 w-full lg:w-auto shrink-0">
                         <div class="flex flex-wrap sm:justify-end gap-2">
-                            <button id="staffBorrowHeroBtn" onclick="openStaffBorrowModal()" class="bg-emerald-950/35 hover:bg-emerald-950/50 border border-white/30 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg backdrop-blur-sm hover:-translate-y-0.5 transition flex items-center justify-center gap-2">
+                            <button id="staffBorrowHeroBtn" onclick="openStaffBorrowModal()" class="btn-shimmer bg-gradient-to-r from-amber-400/90 to-orange-400/90 hover:from-amber-400 hover:to-orange-500 border border-white/35 text-slate-900 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg backdrop-blur-sm hover:-translate-y-0.5 transition flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-hand-holding-medical"></i>
                                 <span>ยืมอุปกรณ์ให้ประชาชน</span>
                             </button>
@@ -514,57 +521,57 @@
 
             <!-- การ์ดสรุปสถิติ 6 ช่อง -->
             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
-                <div class="bg-white/95 p-4 rounded-2xl shadow-sm border border-slate-200/90 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <div class="bg-white/95 backdrop-blur-sm p-4 rounded-2xl shadow-sm border border-white flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
                     <div>
                         <p class="text-xs text-slate-500 font-medium">อุปกรณ์ทั้งหมด</p>
                         <h3 id="statTotal" class="text-2xl font-bold text-slate-800 mt-1 tabular-nums">0</h3>
                     </div>
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-slate-500 to-slate-700 text-white shadow-md shadow-slate-500/20 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-boxes-stacked text-lg"></i>
                     </div>
                 </div>
-                <div class="bg-gradient-to-br from-white to-emerald-50/70 p-4 rounded-2xl shadow-sm border border-emerald-200/90 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <div class="bg-gradient-to-br from-white to-emerald-50/80 p-4 rounded-2xl shadow-sm border border-emerald-200/80 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
                     <div>
                         <p class="text-xs text-emerald-700 font-semibold">พร้อมใช้งาน</p>
                         <h3 id="statAvailable" class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">0</h3>
                     </div>
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-600 flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-circle-check text-lg"></i>
                     </div>
                 </div>
-                <div class="bg-gradient-to-br from-white to-amber-50/70 p-4 rounded-2xl shadow-sm border border-amber-200/90 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <div class="bg-gradient-to-br from-white to-amber-50/80 p-4 rounded-2xl shadow-sm border border-amber-200/80 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
                     <div>
                         <p class="text-xs text-amber-700 font-semibold">กำลังถูกยืม</p>
                         <h3 id="statBorrowed" class="text-2xl font-bold text-amber-600 mt-1 tabular-nums">0</h3>
                     </div>
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-100 to-yellow-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/25 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-hand-holding-medical text-lg"></i>
                     </div>
                 </div>
-                <div class="bg-gradient-to-br from-white to-rose-50/70 p-4 rounded-2xl shadow-sm border border-rose-200/90 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <div class="bg-gradient-to-br from-white to-rose-50/80 p-4 rounded-2xl shadow-sm border border-rose-200/80 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
                     <div>
                         <p class="text-xs text-rose-700 font-semibold">ชำรุด / ซ่อม</p>
                         <h3 id="statMaintenance" class="text-2xl font-bold text-rose-600 mt-1 tabular-nums">0</h3>
                     </div>
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-100 to-red-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-screwdriver-wrench text-lg"></i>
                     </div>
                 </div>
-                <div class="bg-gradient-to-br from-white to-teal-50/70 p-4 rounded-2xl shadow-sm border border-teal-200/90 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <div class="bg-gradient-to-br from-white to-cyan-50/80 p-4 rounded-2xl shadow-sm border border-teal-200/80 flex items-center justify-between gap-2 hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
                     <div>
                         <p class="text-xs text-teal-700 font-semibold">คำขอรออนุมัติ</p>
                         <h3 id="statPending" class="text-2xl font-bold text-teal-700 mt-1 tabular-nums">0</h3>
                     </div>
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-100 to-cyan-100 text-teal-600 flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-400 to-cyan-600 text-white shadow-md shadow-cyan-500/25 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-hourglass-half text-lg"></i>
                     </div>
                 </div>
-                <div onclick="jumpToOverdueRequests()" class="bg-gradient-to-br from-red-50/90 to-rose-50/80 p-4 rounded-2xl shadow-sm border border-red-300 flex items-center justify-between gap-2 cursor-pointer hover:from-red-100/80 hover:to-rose-100/70 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" title="คลิกเพื่อดูรายการเกินกำหนดทั้งหมด">
+                <div onclick="jumpToOverdueRequests()" class="bg-gradient-to-br from-red-50/95 to-rose-100/70 p-4 rounded-2xl shadow-sm border border-red-300 flex items-center justify-between gap-2 cursor-pointer hover:from-red-100/80 hover:to-rose-100/90 hover:shadow-lg hover:-translate-y-1 transition-all duration-200" title="คลิกเพื่อดูรายการเกินกำหนดทั้งหมด">
                     <div>
                         <p class="text-xs text-red-700 font-semibold">เกินกำหนดคืน</p>
                         <h3 id="statOverdue" class="text-2xl font-bold text-red-700 mt-1 tabular-nums">0</h3>
                     </div>
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-100 to-rose-200 text-red-600 flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-md shadow-red-500/30 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-triangle-exclamation text-lg"></i>
                     </div>
                 </div>
@@ -1619,14 +1626,14 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
     <!-- Scripts -->
-    <script src="js/seed.js?v=20261211d"></script>
-    <script src="js/db.js?v=20261211d"></script>
-    <script src="js/cloud.js?v=20261211d"></script>
-    <script src="js/notifications.js?v=20261211d"></script>
-    <script src="js/auth.js?v=20261211d"></script>
-    <script src="js/citizen.js?v=20261211d"></script>
-    <script src="js/staff.js?v=20261211d"></script>
-    <script src="js/qr.js?v=20261211d"></script>
-    <script src="js/app.js?v=20261211d"></script>
+    <script src="js/seed.js?v=20261211e"></script>
+    <script src="js/db.js?v=20261211e"></script>
+    <script src="js/cloud.js?v=20261211e"></script>
+    <script src="js/notifications.js?v=20261211e"></script>
+    <script src="js/auth.js?v=20261211e"></script>
+    <script src="js/citizen.js?v=20261211e"></script>
+    <script src="js/staff.js?v=20261211e"></script>
+    <script src="js/qr.js?v=20261211e"></script>
+    <script src="js/app.js?v=20261211e"></script>
 </body>
 </html>
