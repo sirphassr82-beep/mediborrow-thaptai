@@ -3,7 +3,10 @@ const STORAGE_KEYS = {
     USERS: 'thaptai_users_v13',
     EQUIPMENTS: 'thaptai_equipments_v13',
     REQUESTS: 'thaptai_requests_v13',
-    CURRENT_USER: 'thaptai_currentUser_v13'
+    CURRENT_USER: 'thaptai_currentUser_v13',
+    MAINTENANCE_LOGS: 'thaptai_maintenance_logs_v13',
+    LINE_LOGS: 'thaptai_line_logs_v13',
+    LINE_SETTINGS: 'thaptai_line_settings_v13'
 };
 
 const LEGACY_KEYS = {
@@ -151,6 +154,9 @@ let users = loadJSONFromStorage(STORAGE_KEYS.USERS, LEGACY_KEYS.USERS, defaultUs
 let equipments = loadJSONFromStorage(STORAGE_KEYS.EQUIPMENTS, LEGACY_KEYS.EQUIPMENTS, defaultEquipments);
 let requests = loadJSONFromStorage(STORAGE_KEYS.REQUESTS, LEGACY_KEYS.REQUESTS, defaultRequests);
 let currentUser = loadJSONFromStorage(STORAGE_KEYS.CURRENT_USER, LEGACY_KEYS.CURRENT_USER, null);
+let maintenanceLogs = loadJSONFromStorage(STORAGE_KEYS.MAINTENANCE_LOGS, '', typeof defaultMaintenanceLogs !== 'undefined' ? defaultMaintenanceLogs : []);
+let lineLogs = loadJSONFromStorage(STORAGE_KEYS.LINE_LOGS, '', []);
+let lineSettings = loadJSONFromStorage(STORAGE_KEYS.LINE_SETTINGS, '', typeof DEFAULT_LINE_SETTINGS !== 'undefined' ? DEFAULT_LINE_SETTINGS : { enabled: false, webhookUrl: '', oaBasicId: '' });
 
 function syncDefaultStaffRosterOnce() {
     try {
@@ -203,6 +209,9 @@ function saveData() {
         localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
         localStorage.setItem(STORAGE_KEYS.EQUIPMENTS, JSON.stringify(equipments));
         localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+        localStorage.setItem(STORAGE_KEYS.MAINTENANCE_LOGS, JSON.stringify(maintenanceLogs));
+        localStorage.setItem(STORAGE_KEYS.LINE_LOGS, JSON.stringify(lineLogs));
+        localStorage.setItem(STORAGE_KEYS.LINE_SETTINGS, JSON.stringify(lineSettings));
         if (currentUser) {
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
         } else {
@@ -407,6 +416,9 @@ async function exportDatabaseJSON() {
         users,
         equipments,
         requests,
+        maintenanceLogs,
+        lineLogs,
+        lineSettings,
         media: mediaDump
     };
 
@@ -455,6 +467,15 @@ async function importDatabaseJSON(file) {
         users = data.users;
         equipments = data.equipments;
         requests = data.requests;
+        if (Array.isArray(data.maintenanceLogs)) {
+            maintenanceLogs = data.maintenanceLogs;
+        }
+        if (Array.isArray(data.lineLogs)) {
+            lineLogs = data.lineLogs;
+        }
+        if (data.lineSettings && typeof data.lineSettings === 'object') {
+            lineSettings = data.lineSettings;
+        }
         if (currentUser) {
             const refreshedUser = users.find(u => u.username === currentUser.username && u.role === currentUser.role);
             currentUser = refreshedUser || null;

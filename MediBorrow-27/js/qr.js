@@ -300,11 +300,17 @@ function openScannedEquipmentModal(equipOrParam) {
                     <div class="text-amber-800">เบอร์โทร: <b class="font-mono">${escapeHTML(activeReq.username)}</b> • กำหนดยืม-คืน: <b class="font-mono">${escapeHTML(activeReq.startDate)} ถึง ${escapeHTML(activeReq.endDate)}</b></div>
                     <div class="text-slate-600">ที่อยู่: ${escapeHTML(activeReq.addressNote || '-')}</div>
                     <div class="flex flex-wrap gap-2 pt-2">
+                        <button type="button" onclick="quickReturnFromQr(${activeReq.id}, false)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-semibold transition shadow-sm">
+                            <i class="fa-solid fa-circle-check mr-1"></i> รับคืนสภาพปกติ
+                        </button>
+                        <button type="button" onclick="quickReturnFromQr(${activeReq.id}, true)" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-xl font-semibold transition shadow-sm">
+                            <i class="fa-solid fa-screwdriver-wrench mr-1"></i> รับคืนพบชำรุด
+                        </button>
+                        <button type="button" onclick="sendLineReminderForRequest(${activeReq.id})" class="bg-[#06C755] hover:bg-[#05b34c] text-white px-3 py-1.5 rounded-xl font-semibold transition">
+                            <i class="fa-brands fa-line mr-1"></i> แจ้ง LINE
+                        </button>
                         <button type="button" onclick="inspectRequest(${activeReq.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-semibold transition">
                             <i class="fa-solid fa-map-pin mr-1"></i> ดูเอกสาร & GPS
-                        </button>
-                        <button type="button" onclick="closeScanEquipModal(true); returnEquipment(${activeReq.id});" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl font-semibold transition">
-                            <i class="fa-solid fa-rotate-left mr-1"></i> รับคืนอุปกรณ์ทันที
                         </button>
                         <button type="button" onclick="openPrintRequestSlip(${activeReq.id})" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl font-semibold transition">
                             <i class="fa-solid fa-print mr-1"></i> พิมพ์ใบขอยืม
@@ -330,6 +336,15 @@ function openScannedEquipmentModal(equipOrParam) {
                     </div>
                 </div>
             `;
+        } else if (isMaintenance) {
+            staffDetails = `
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-xs text-rose-800 space-y-2">
+                    <div class="font-bold"><i class="fa-solid fa-screwdriver-wrench mr-1.5 text-rose-600"></i>อุปกรณ์อยู่ในสถานะชำรุด / ซ่อมบำรุง</div>
+                    <button type="button" onclick="closeScanEquipModal(true); openMaintenanceModal(${eq.id});" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl font-semibold transition">
+                        <i class="fa-solid fa-clipboard-check mr-1"></i> บันทึกซ่อมเสร็จ / อัปเดตสภาพพร้อมใช้
+                    </button>
+                </div>
+            `;
         } else if (isAvailable) {
             staffDetails = `
                 <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-800 font-medium">
@@ -344,6 +359,9 @@ function openScannedEquipmentModal(equipOrParam) {
                 ${isAvailable ? `<button type="button" onclick="closeScanEquipModal(true); openStaffBorrowModal(${eq.id});" class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">
                     <i class="fa-solid fa-hand-holding-medical mr-1"></i> ทำรายการยืมให้ประชาชน
                 </button>` : ''}
+                <button type="button" onclick="closeScanEquipModal(true); openMaintenanceModal(${eq.id});" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                    <i class="fa-solid fa-screwdriver-wrench mr-1"></i> ซ่อมบำรุง
+                </button>
                 <button type="button" onclick="closeScanEquipModal(true); switchAdminTab('equipment'); openEditEquipmentModal(${eq.id});" class="bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
                     <i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไข / เปลี่ยนสถานะ
                 </button>
@@ -605,7 +623,7 @@ function openQrScannerForStaffBorrow() {
 }
 
 async function openQrCameraScannerModal(mode = 'view') {
-    qrCameraSelectionMode = mode === 'staff-borrow-select' ? 'staff-borrow-select' : 'view';
+    qrCameraSelectionMode = (mode === 'staff-borrow-select' || mode === 'staff-counter-return') ? mode : 'view';
     const modal = document.getElementById('qrCameraModal');
     const statusEl = document.getElementById('qrCameraStatus');
     const readerEl = document.getElementById('qrCameraReader');
@@ -619,7 +637,9 @@ async function openQrCameraScannerModal(mode = 'view') {
     if (fileInput) fileInput.value = '';
     if (statusEl) {
         statusEl.className = 'text-xs text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2';
-        statusEl.innerHTML = '<i class="fa-solid fa-camera mr-1.5"></i>กำลังเปิดกล้องเพื่อสแกน QR Code... กรุณาส่องไปที่สติกเกอร์บนอุปกรณ์';
+        statusEl.innerHTML = qrCameraSelectionMode === 'staff-counter-return'
+            ? '<i class="fa-solid fa-qrcode mr-1.5"></i>สแกน QR Code บนอุปกรณ์เพื่อ <b>รับคืนอุปกรณ์ทันที</b> หรือตรวจสอบสถานะอุปกรณ์'
+            : '<i class="fa-solid fa-camera mr-1.5"></i>กำลังเปิดกล้องเพื่อสแกน QR Code... กรุณาส่องไปที่สติกเกอร์บนอุปกรณ์';
     }
 
     modal.classList.remove('hidden');

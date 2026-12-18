@@ -584,6 +584,9 @@ async function submitBorrowRequest(e) {
     if (typeof notifyNewBorrowRequest === 'function') {
         notifyNewBorrowRequest(newReq);
     }
+    if (typeof dispatchLineEventNotification === 'function') {
+        dispatchLineEventNotification('new_request', newReq);
+    }
     closeBorrowModal();
     renderCitizenView();
 

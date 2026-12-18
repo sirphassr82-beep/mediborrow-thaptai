@@ -263,3 +263,51 @@ const defaultRequests = [
         createdAt: '2026-11-05T10:15:00'
     }
 ];
+
+const MAINTENANCE_LOG_TYPES = [
+    { key: 'inspection', label: 'ตรวจเช็กสภาพตามรอบ', icon: 'fa-clipboard-check', badgeClass: 'bg-sky-100 text-sky-800 border-sky-200' },
+    { key: 'oxygen_refill', label: 'เติมออกซิเจน / ตรวจเกจ์วัด', icon: 'fa-gauge-high', badgeClass: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
+    { key: 'repair', label: 'ซ่อมบำรุง / เปลี่ยนอะไหล่', icon: 'fa-screwdriver-wrench', badgeClass: 'bg-amber-100 text-amber-800 border-amber-200' },
+    { key: 'sanitize', label: 'ทำความสะอาด / ฆ่าเชื้อ', icon: 'fa-spray-can-sparkles', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200' }
+];
+
+const defaultMaintenanceLogs = [
+    {
+        id: 5001,
+        equipId: 1,
+        equipCode: 'OXY-001',
+        equipName: 'ถังออกซิเจนพร้อมเกจ์วัด 1.5 คิว',
+        logType: 'oxygen_refill',
+        date: '2026-12-01',
+        nextDueDate: '2027-01-15',
+        detail: 'ตรวจสอบแรงดันเกจ์วัดและทดสอบการรั่วซึมของวาล์ว เรียบร้อยพร้อมจ่ายให้ผู้ป่วย',
+        cost: 350,
+        resultStatus: 'passed',
+        performedBy: 'นางสาวเตชินี บุษภา',
+        createdAt: '2026-12-01T10:00:00'
+    },
+    {
+        id: 5002,
+        equipId: 6,
+        equipCode: 'CNE-002',
+        equipName: 'วอล์คเกอร์ 4 ขา ช่วยพยุงเดิน',
+        logType: 'repair',
+        date: '2026-12-10',
+        nextDueDate: '2026-12-25',
+        detail: 'พบจุกยางกันลื่นขาหน้าสึกหรอ อยู่ระหว่างรอเบิกอะไหล่เปลี่ยน',
+        cost: 120,
+        resultStatus: 'needs_repair',
+        performedBy: 'นางสาวศิรภัสสร สายสร้อยเพชร',
+        createdAt: '2026-12-10T14:20:00'
+    }
+];
+
+const DEFAULT_LINE_SETTINGS = {
+    enabled: false,
+    webhookUrl: '',
+    oaBasicId: '',
+    notifyOnNewRequest: true,
+    notifyOnApprove: true,
+    notifyOnReturn: true,
+    notifyOnOverdue: true
+};

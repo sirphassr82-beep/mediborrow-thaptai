@@ -18,6 +18,7 @@ function switchAdminTab(tabName) {
     const panels = {
         requests: document.getElementById('adminPanelRequests'),
         equipment: document.getElementById('adminPanelEquipment'),
+        maintenance: document.getElementById('adminPanelMaintenance'),
         borrowers: document.getElementById('adminPanelBorrowers'),
         staff: document.getElementById('adminPanelStaff'),
         analytics: document.getElementById('adminPanelAnalytics')
@@ -25,6 +26,7 @@ function switchAdminTab(tabName) {
     const navs = {
         requests: document.getElementById('adminNavRequests'),
         equipment: document.getElementById('adminNavEquipment'),
+        maintenance: document.getElementById('adminNavMaintenance'),
         borrowers: document.getElementById('adminNavBorrowers'),
         staff: document.getElementById('adminNavStaff'),
         analytics: document.getElementById('adminNavAnalytics')
@@ -34,15 +36,18 @@ function switchAdminTab(tabName) {
         if (!panels[key] || !navs[key]) return;
         if (key === tabName) {
             panels[key].classList.remove('hidden');
-            navs[key].className = "admin-tab-active py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2" + (key === 'analytics' ? ' col-span-2 sm:col-span-1' : '');
+            navs[key].className = "admin-tab-active py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5";
         } else {
             panels[key].classList.add('hidden');
-            navs[key].className = "admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2" + (key === 'analytics' ? ' col-span-2 sm:col-span-1' : '');
+            navs[key].className = "admin-tab-inactive py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5";
         }
     });
 
     if (tabName === 'analytics') {
         renderAnalyticsPanel();
+        if (typeof renderPeriodicReportPreview === 'function') renderPeriodicReportPreview();
+    } else if (tabName === 'maintenance' && typeof renderMaintenanceTable === 'function') {
+        renderMaintenanceTable();
     }
 }
 
@@ -101,6 +106,7 @@ function renderStaffView() {
     renderStaffBorrowersTable();
     renderStaffUsersTable();
     renderAnalyticsPanel();
+    if (typeof renderExtensionsUI === 'function') renderExtensionsUI();
 }
 
 function renderStaffRequestsTable() {
@@ -198,6 +204,9 @@ function renderStaffRequestsTable() {
                             <button onclick="openPrintRequestSlip(${r.id})" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold transition">
                                 <i class="fa-solid fa-print mr-1"></i> พิมพ์ใบขอยืม
                             </button>
+                            <button onclick="sendLineReminderForRequest(${r.id})" class="bg-[#06C755]/10 hover:bg-[#06C755]/20 text-[#048f3d] border border-[#06C755]/35 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition" title="ส่งข้อความแจ้งเตือนผ่าน LINE">
+                                <i class="fa-brands fa-line mr-1"></i> LINE
+                            </button>
                         </div>
                     </td>
                 </tr>
@@ -262,6 +271,9 @@ function renderStaffEquipmentTable() {
                         <div class="flex justify-center gap-1.5">
                             <button onclick="openEquipmentQRModal(${eq.id})" class="text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition" title="ดู / พิมพ์ QR Code อุปกรณ์">
                                 <i class="fa-solid fa-qrcode"></i>
+                            </button>
+                            <button onclick="openMaintenanceModal(${eq.id})" class="text-amber-600 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 p-2 rounded-lg transition" title="บันทึกตรวจเช็ก / ซ่อมบำรุง">
+                                <i class="fa-solid fa-screwdriver-wrench"></i>
                             </button>
                             <button onclick="openEditEquipmentModal(${eq.id})" class="text-teal-600 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 p-2 rounded-lg transition" title="แก้ไขข้อมูลอุปกรณ์">
                                 <i class="fa-solid fa-pen-to-square"></i>
@@ -546,6 +558,9 @@ function approveRequest(reqId) {
 
     saveData();
     renderStaffView();
+    if (typeof dispatchLineEventNotification === 'function') {
+        dispatchLineEventNotification('approve', req);
+    }
     Swal.fire('อนุมัติสำเร็จ!', 'สถานะอุปกรณ์ถูกเปลี่ยนเป็น "กำลังยืมอยู่ (สีเหลือง)" เรียบร้อยแล้ว', 'success');
 }
 
@@ -606,11 +621,17 @@ function returnEquipment(reqId) {
             eq.status = isDamaged ? 'maintenance' : 'available';
             if (isDamaged) {
                 eq.note = `ชำรุดหลังรับคืนจาก ${req.fullname} (${getTodayISO()})`;
+                if (typeof recordAutoMaintenanceOnReturn === 'function') {
+                    recordAutoMaintenanceOnReturn(req, eq, eq.note);
+                }
             }
         }
 
         saveData();
         renderStaffView();
+        if (typeof dispatchLineEventNotification === 'function') {
+            dispatchLineEventNotification('return', req, { isDamaged });
+        }
         Swal.fire(
             'รับคืนอุปกรณ์เรียบร้อย!',
             isDamaged
@@ -1889,6 +1910,9 @@ async function handleStaffBorrowSubmit(e) {
 
     requests.unshift(newReq);
     saveData();
+    if (typeof dispatchLineEventNotification === 'function') {
+        dispatchLineEventNotification(approveNow ? 'approve' : 'new_request', newReq);
+    }
     closeStaffBorrowModal();
     renderStaffView();
 

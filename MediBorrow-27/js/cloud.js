@@ -25,7 +25,12 @@ let lastCloudErrorMessage = '';
 let cloudUsersMap = {};
 let cloudEquipmentsMap = {};
 let cloudRequestsMap = {};
+let cloudMaintenanceLogsMap = {};
+let cloudLineLogsMap = {};
+let cloudLineSettings = null;
 let hasCloudBaseline = false;
+let hasCloudMaintNode = false;
+let hasCloudLineNode = false;
 
 function toSafeFirebaseKey(str) {
     return String(str).replace(/[^a-zA-Z0-9-]/g, (ch) => '_' + ch.charCodeAt(0).toString(16) + '_');
@@ -41,6 +46,14 @@ function getEquipKey(eq) {
 
 function getReqKey(req) {
     return toSafeFirebaseKey(String(req.id));
+}
+
+function getMaintKey(item) {
+    return toSafeFirebaseKey(String(item.id));
+}
+
+function getLineLogKey(item) {
+    return toSafeFirebaseKey(String(item.id));
 }
 
 function normalizeCloudDbUrl(rawUrl) {
@@ -143,6 +156,8 @@ function rebuildArraysFromCloudMaps(notifyChanges = true) {
     const nextUsers = Object.values(cloudUsersMap).map(deepCloneRecord);
     const nextEquipments = Object.values(cloudEquipmentsMap).map(deepCloneRecord).sort((a, b) => Number(a.id) - Number(b.id));
     const nextRequests = Object.values(cloudRequestsMap).map(deepCloneRecord).sort((a, b) => Number(b.id) - Number(a.id));
+    const nextMaintLogs = Object.values(cloudMaintenanceLogsMap).map(deepCloneRecord).sort((a, b) => Number(b.id) - Number(a.id));
+    const nextLineLogs = Object.values(cloudLineLogsMap).map(deepCloneRecord).sort((a, b) => Number(b.id) - Number(a.id));
 
     isApplyingCloudSnapshot = true;
     let addedDemo = false;
@@ -173,10 +188,28 @@ function rebuildArraysFromCloudMaps(notifyChanges = true) {
             changed = true;
         }
 
+        if ((hasCloudMaintNode || nextMaintLogs.length > 0) && JSON.stringify(maintenanceLogs) !== JSON.stringify(nextMaintLogs)) {
+            maintenanceLogs = nextMaintLogs;
+            changed = true;
+        }
+
+        if ((hasCloudLineNode || nextLineLogs.length > 0) && JSON.stringify(lineLogs) !== JSON.stringify(nextLineLogs)) {
+            lineLogs = nextLineLogs;
+            changed = true;
+        }
+
+        if (cloudLineSettings && JSON.stringify(lineSettings) !== JSON.stringify(cloudLineSettings)) {
+            lineSettings = deepCloneRecord(cloudLineSettings);
+            changed = true;
+        }
+
         if (changed) {
             localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
             localStorage.setItem(STORAGE_KEYS.EQUIPMENTS, JSON.stringify(equipments));
             localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+            localStorage.setItem(STORAGE_KEYS.MAINTENANCE_LOGS, JSON.stringify(maintenanceLogs));
+            localStorage.setItem(STORAGE_KEYS.LINE_LOGS, JSON.stringify(lineLogs));
+            localStorage.setItem(STORAGE_KEYS.LINE_SETTINGS, JSON.stringify(lineSettings));
             if (currentUser) {
                 localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
             }
@@ -200,6 +233,9 @@ function rebuildArraysFromCloudMaps(notifyChanges = true) {
     }
     if (addedDemo && hasCloudBaseline) {
         scheduleCloudPush();
+    }
+    if (changed && typeof refreshScannedQrModalOnCloudSync === 'function') {
+        refreshScannedQrModalOnCloudSync();
     }
 }
 
@@ -237,6 +273,13 @@ function applyFullCloudRecordRoot(data, notifyChanges = true) {
     cloudUsersMap = cloneRecordMap(data.users);
     cloudEquipmentsMap = cloneRecordMap(data.equipments);
     cloudRequestsMap = cloneRecordMap(data.requests);
+    hasCloudMaintNode = Object.prototype.hasOwnProperty.call(data, 'maintenanceLogs');
+    hasCloudLineNode = Object.prototype.hasOwnProperty.call(data, 'lineLogs');
+    cloudMaintenanceLogsMap = cloneRecordMap(data.maintenanceLogs);
+    cloudLineLogsMap = cloneRecordMap(data.lineLogs);
+    cloudLineSettings = (data.settings && data.settings.line && typeof data.settings.line === 'object')
+        ? deepCloneRecord(data.settings.line)
+        : null;
     hasCloudBaseline = true;
     if (cloudPushTimer) return;
     rebuildArraysFromCloudMaps(notifyChanges);
@@ -263,6 +306,9 @@ async function seedCloudRecordsInitial(db) {
         users: arrayToRecordMap(seedUsers, getUserKey),
         equipments: arrayToRecordMap(seedEquipments, getEquipKey),
         requests: arrayToRecordMap(seedRequests, getReqKey),
+        maintenanceLogs: arrayToRecordMap(maintenanceLogs, getMaintKey),
+        lineLogs: arrayToRecordMap(lineLogs, getLineLogKey),
+        settings: { line: deepCloneRecord(lineSettings) },
         updatedAt: Date.now()
     };
 
@@ -317,10 +363,20 @@ async function pushChangedRecordsToCloud() {
     const nextUsersMap = {};
     const nextEquipmentsMap = {};
     const nextRequestsMap = {};
+    const nextMaintMap = {};
+    const nextLineLogsMap = {};
     let totalDiff = 0;
     totalDiff += diffCollectionIntoPatch(patchBody, nextUsersMap, 'users', users, getUserKey, cloudUsersMap);
     totalDiff += diffCollectionIntoPatch(patchBody, nextEquipmentsMap, 'equipments', equipments, getEquipKey, cloudEquipmentsMap);
     totalDiff += diffCollectionIntoPatch(patchBody, nextRequestsMap, 'requests', requests, getReqKey, cloudRequestsMap);
+    totalDiff += diffCollectionIntoPatch(patchBody, nextMaintMap, 'maintenanceLogs', maintenanceLogs, getMaintKey, cloudMaintenanceLogsMap);
+    totalDiff += diffCollectionIntoPatch(patchBody, nextLineLogsMap, 'lineLogs', lineLogs, getLineLogKey, cloudLineLogsMap);
+
+    const nextLineSettings = deepCloneRecord(lineSettings);
+    if (nextLineSettings && JSON.stringify(cloudLineSettings) !== JSON.stringify(nextLineSettings)) {
+        patchBody['settings/line'] = nextLineSettings;
+        totalDiff++;
+    }
 
     if (totalDiff === 0) return;
     patchBody.updatedAt = Date.now();
@@ -330,6 +386,11 @@ async function pushChangedRecordsToCloud() {
         cloudUsersMap = nextUsersMap;
         cloudEquipmentsMap = nextEquipmentsMap;
         cloudRequestsMap = nextRequestsMap;
+        cloudMaintenanceLogsMap = nextMaintMap;
+        cloudLineLogsMap = nextLineLogsMap;
+        cloudLineSettings = nextLineSettings;
+        hasCloudMaintNode = true;
+        hasCloudLineNode = true;
         updateCloudStatusBadge('connected');
     } catch (err) {
         updateCloudStatusBadge('error', err && err.message ? err.message : 'Write failed');
