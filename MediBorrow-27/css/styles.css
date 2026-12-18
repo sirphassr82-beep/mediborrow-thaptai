@@ -253,11 +253,13 @@ body {
         visibility: hidden;
     }
     #printSlipModal:not(.hidden), #printSlipModal:not(.hidden) *,
-    #qrStickerModal:not(.hidden), #qrStickerModal:not(.hidden) * {
+    #qrStickerModal:not(.hidden), #qrStickerModal:not(.hidden) *,
+    #periodicReportModal:not(.hidden), #periodicReportModal:not(.hidden) * {
         visibility: visible;
     }
     #printSlipModal:not(.hidden),
-    #qrStickerModal:not(.hidden) {
+    #qrStickerModal:not(.hidden),
+    #periodicReportModal:not(.hidden) {
         position: fixed !important;
         left: 0 !important;
         top: 0 !important;
@@ -274,7 +276,9 @@ body {
     #printSlipCard,
     #printSlipScrollBody,
     #qrStickerCard,
-    #qrStickerScrollBody {
+    #qrStickerScrollBody,
+    #periodicReportCard,
+    #periodicReportScrollBody {
         max-height: none !important;
         height: auto !important;
         overflow: visible !important;
@@ -294,7 +298,8 @@ body {
         box-shadow: none !important;
         padding: 10px !important;
     }
-    #printSlipArea {
+    #printSlipArea,
+    #periodicReportArea {
         border: none !important;
         box-shadow: none !important;
         padding: 12px !important;
