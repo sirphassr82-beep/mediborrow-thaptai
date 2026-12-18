@@ -12,7 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css?v=20261211e">
+    <link rel="stylesheet" href="css/styles.css?v=20261218a">
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -495,12 +495,24 @@
                                 <i class="fa-solid fa-hand-holding-medical"></i>
                                 <span>ยืมอุปกรณ์ให้ประชาชน</span>
                             </button>
+                            <button id="staffQrReturnHeroBtn" onclick="openStaffCounterQrScanner()" class="btn-shimmer bg-gradient-to-r from-indigo-500/90 to-cyan-500/90 hover:from-indigo-500 hover:to-cyan-500 border border-white/35 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg backdrop-blur-sm hover:-translate-y-0.5 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-qrcode"></i>
+                                <span>สแกน QR รับคืน / ตรวจอุปกรณ์</span>
+                            </button>
                             <button onclick="openAllBorrowersMapModal()" class="bg-white hover:bg-indigo-50 text-indigo-700 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-teal-950/15 hover:-translate-y-0.5 transition flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-map-location-dot text-indigo-600"></i>
-                                <span>แผนที่บ้านผู้ยืมทั้งหมด (GPS)</span>
+                                <span>แผนที่บ้านผู้ยืม (GPS)</span>
                             </button>
                         </div>
                         <div class="flex flex-wrap sm:justify-end gap-2">
+                            <button id="staffReportHeroBtn" onclick="openPeriodicReportModal()" class="bg-emerald-500/35 hover:bg-emerald-500/55 border border-emerald-200/45 text-white px-3 py-1.5 rounded-xl text-xs font-semibold backdrop-blur-md transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-pdf"></i> รายงานประจำเดือน/ปี
+                            </button>
+                            <button id="staffLineConfigHeroBtn" onclick="openLineConfigModal()" class="bg-[#06C755]/85 hover:bg-[#06C755] border border-white/30 text-white px-3 py-1.5 rounded-xl text-xs font-semibold backdrop-blur-md transition flex items-center gap-1.5">
+                                <i class="fa-brands fa-line text-sm"></i>
+                                <span>แจ้งเตือน LINE</span>
+                                <span id="staffLineStatusDot" class="w-2 h-2 rounded-full bg-white/70"></span>
+                            </button>
                             <button onclick="openSheetPreviewModal()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-3 py-1.5 rounded-xl text-xs font-medium backdrop-blur-md transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-table"></i> ดูตาราง (Sheets)
                             </button>
@@ -577,24 +589,29 @@
                 </div>
             </div>
 
-            <!-- เมนูแท็บหลังบ้าน 5 แท็บ -->
-            <div class="bg-white/95 backdrop-blur-sm p-1.5 rounded-2xl shadow-sm border border-slate-200/90 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
-                <button id="adminNavRequests" onclick="switchAdminTab('requests')" class="admin-tab-active py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+            <!-- เมนูแท็บหลังบ้าน 6 แท็บ -->
+            <div class="bg-white/95 backdrop-blur-sm p-1.5 rounded-2xl shadow-sm border border-slate-200/90 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+                <button id="adminNavRequests" onclick="switchAdminTab('requests')" class="admin-tab-active py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-clipboard-list"></i>
                     <span>รายการยืม-คืน</span>
                     <span id="tabPendingBadge" class="hidden bg-amber-300 text-slate-900 text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
                 </button>
-                <button id="adminNavEquipment" onclick="switchAdminTab('equipment')" class="admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                <button id="adminNavEquipment" onclick="switchAdminTab('equipment')" class="admin-tab-inactive py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-boxes-stacked"></i> เช็กคลังอุปกรณ์
                 </button>
-                <button id="adminNavBorrowers" onclick="switchAdminTab('borrowers')" class="admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                <button id="adminNavMaintenance" onclick="switchAdminTab('maintenance')" class="admin-tab-inactive py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                    <span>ซ่อมบำรุง</span>
+                    <span id="tabMaintDueBadge" class="hidden bg-rose-500 text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button id="adminNavBorrowers" onclick="switchAdminTab('borrowers')" class="admin-tab-inactive py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-users"></i> ข้อมูลผู้ยืม
                 </button>
-                <button id="adminNavStaff" onclick="switchAdminTab('staff')" class="admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                <button id="adminNavStaff" onclick="switchAdminTab('staff')" class="admin-tab-inactive py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-user-shield"></i> บุคลากร
                 </button>
-                <button id="adminNavAnalytics" onclick="switchAdminTab('analytics')" class="admin-tab-inactive py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 col-span-2 sm:col-span-1">
-                    <i class="fa-solid fa-chart-pie"></i> สรุปสถิติ
+                <button id="adminNavAnalytics" onclick="switchAdminTab('analytics')" class="admin-tab-inactive py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-chart-pie"></i> สรุปสถิติ / รายงาน
                 </button>
             </div>
 
@@ -611,6 +628,10 @@
                                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                                 <input type="text" id="staffReqSearchInput" oninput="renderStaffRequestsTable()" placeholder="ค้นหาชื่อผู้ยืม, เบอร์โทร, รหัสอุปกรณ์..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
                             </div>
+                            <button id="staffQrReturnTabBtn" onclick="openStaffCounterQrScanner()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-qrcode"></i>
+                                <span>สแกน QR รับคืน</span>
+                            </button>
                             <button id="staffBorrowTabBtn" onclick="openStaffBorrowModal()" class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
                                 <i class="fa-solid fa-plus"></i>
                                 <span>ทำรายการยืมแทนประชาชน</span>
@@ -678,13 +699,78 @@
                                 <th class="p-4">หมวดหมู่</th>
                                 <th class="p-4">สถานะปัจจุบัน</th>
                                 <th class="p-4">เปลี่ยนสถานะด่วน</th>
-                                <th class="p-4 text-center">QR / แก้ไข / ลบ</th>
+                                <th class="p-4 text-center">QR / บำรุง / แก้ไข / ลบ</th>
                             </tr>
                         </thead>
                         <tbody id="adminEquipmentTable" class="divide-y divide-slate-100 text-sm">
                             <!-- Render ผ่าน JS -->
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 2.5: ประวัติการบำรุงรักษาและตรวจเช็กอุปกรณ์ -->
+            <div id="adminPanelMaintenance" class="hidden space-y-4">
+                <div class="card-elevated rounded-3xl p-5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-gradient-to-r from-white via-amber-50/35 to-teal-50/35">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-screwdriver-wrench text-amber-600"></i>
+                            <span>ประวัติการบำรุงรักษา &amp; รอบตรวจเช็กอุปกรณ์</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">บันทึกการเติมถังออกซิเจน ตรวจเกจ์วัด ซ่อมเตียง/วีลแชร์ เปลี่ยนอะไหล่ และนัดหมายตรวจรอบถัดไป</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <input type="text" id="maintSearchInput" oninput="renderMaintenanceTable()" placeholder="ค้นหารหัส, อุปกรณ์, รายละเอียด..." class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none flex-grow sm:w-52">
+                        <select id="maintTypeFilter" onchange="renderMaintenanceTable()" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white outline-none">
+                            <option value="all">ทุกประเภทงาน</option>
+                            <option value="inspection">ตรวจเช็กสภาพตามรอบ</option>
+                            <option value="oxygen_refill">เติมออกซิเจน / ตรวจเกจ์วัด</option>
+                            <option value="repair">ซ่อมบำรุง / เปลี่ยนอะไหล่</option>
+                            <option value="sanitize">ทำความสะอาด / ฆ่าเชื้อ</option>
+                        </select>
+                        <button id="addMaintLogBtn" onclick="openMaintenanceModal()" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>บันทึกตรวจเช็ก / ซ่อมบำรุง</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="bg-white/95 p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs text-slate-500">รายการบันทึกทั้งหมด</p>
+                        <h4 id="maintTotalCount" class="text-2xl font-bold text-slate-800 mt-1 tabular-nums">0</h4>
+                    </div>
+                    <div class="bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200 shadow-sm">
+                        <p class="text-xs text-emerald-700 font-semibold">ตรวจผ่าน / พร้อมใช้งาน</p>
+                        <h4 id="maintPassedCount" class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">0</h4>
+                    </div>
+                    <div class="bg-rose-50/80 p-4 rounded-2xl border border-rose-200 shadow-sm">
+                        <p class="text-xs text-rose-700 font-semibold">ต้องซ่อม / ชำรุด (หรือถึงรอบ)</p>
+                        <h4 id="maintIssueCount" class="text-2xl font-bold text-rose-700 mt-1 tabular-nums">0</h4>
+                    </div>
+                    <div class="bg-amber-50/80 p-4 rounded-2xl border border-amber-200 shadow-sm">
+                        <p class="text-xs text-amber-800 font-semibold">ค่าใช้จ่ายบำรุงรักษารวม</p>
+                        <h4 id="maintTotalCost" class="text-2xl font-bold text-amber-700 mt-1 tabular-nums">0 ฿</h4>
+                    </div>
+                </div>
+
+                <div class="card-elevated rounded-3xl overflow-hidden">
+                    <div class="overflow-x-auto custom-scroll">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-sm border-b">
+                                    <th class="p-4">วันที่ดำเนินการ</th>
+                                    <th class="p-4">อุปกรณ์ (รหัส)</th>
+                                    <th class="p-4">ประเภทงาน &amp; รายละเอียด</th>
+                                    <th class="p-4">ค่าใช้จ่าย</th>
+                                    <th class="p-4">รอบตรวจถัดไป</th>
+                                    <th class="p-4">ผลตรวจ &amp; ผู้บันทึก</th>
+                                    <th class="p-4 text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminMaintenanceTable" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -753,25 +839,64 @@
                 </div>
             </div>
 
-            <!-- SUB-TAB 5: แดชบอร์ดสรุปสถิติ -->
-            <div id="adminPanelAnalytics" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="card-elevated rounded-3xl p-5 sm:p-6 space-y-4">
-                    <div class="flex items-center justify-between border-b pb-3">
-                        <h3 class="font-bold text-slate-800"><i class="fa-solid fa-chart-bar text-teal-600 mr-2"></i>สัดส่วนคลังอุปกรณ์แยกตามหมวดหมู่</h3>
-                        <div class="flex gap-2 text-[11px] text-slate-600">
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>ว่าง</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>ยืม</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>ซ่อม</span>
+            <!-- SUB-TAB 5: แดชบอร์ดสรุปสถิติ & รายงานประจำเดือน/ปี -->
+            <div id="adminPanelAnalytics" class="hidden space-y-6">
+                <div class="card-elevated rounded-3xl p-5 sm:p-6 space-y-5 bg-gradient-to-br from-white via-teal-50/35 to-emerald-50/40">
+                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-200/80 pb-4">
+                        <div>
+                            <h3 class="font-bold text-lg text-teal-900 flex items-center gap-2">
+                                <i class="fa-solid fa-file-medical-alt text-teal-600"></i>
+                                <span>รายงานสรุปสถิติประจำเดือน / ประจำปี (พิมพ์ PDF ราชการ)</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">เลือกช่วงเวลาเพื่อดูสถิติการหมุนเวียนอุปกรณ์ พื้นที่ตำบลที่ยืม และสั่งพิมพ์รายงานประกอบงาน รพ.สต.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                            <select id="reportPeriodType" onchange="toggleReportMonthSelect(); renderPeriodicReportPreview();" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:ring-2 focus:ring-teal-500">
+                                <option value="monthly">รายเดือน</option>
+                                <option value="yearly">รายปี</option>
+                            </select>
+                            <select id="reportMonthSelect" onchange="renderPeriodicReportPreview()" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-teal-500"></select>
+                            <select id="reportYearSelect" onchange="renderPeriodicReportPreview()" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-teal-500"></select>
+                            <button id="openPeriodicReportBtn" onclick="openPeriodicReportModal()" class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-print"></i>
+                                <span>ดูตัวอย่าง &amp; พิมพ์ PDF</span>
+                            </button>
                         </div>
                     </div>
-                    <div id="analyticsCategoryBars" class="space-y-4"></div>
+
+                    <div id="periodicKpiPreview" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div class="bg-white/90 rounded-2xl border border-slate-200/80 p-4 space-y-3">
+                            <h4 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-ranking-star text-amber-500 mr-1.5"></i>อันดับอุปกรณ์ที่ถูกยืมมากที่สุดในช่วงเวลา</h4>
+                            <div id="analyticsTopEquipments" class="space-y-2.5 text-xs sm:text-sm"></div>
+                        </div>
+                        <div class="bg-white/90 rounded-2xl border border-slate-200/80 p-4 space-y-3">
+                            <h4 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-map-pin text-teal-600 mr-1.5"></i>สถิติการยืมแยกตามพื้นที่ (อ.หัวหิน)</h4>
+                            <div id="analyticsSubdistrictBars" class="space-y-2.5 text-xs sm:text-sm"></div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="card-elevated rounded-3xl p-5 sm:p-6 space-y-4">
-                    <div class="border-b pb-3">
-                        <h3 class="font-bold text-slate-800"><i class="fa-solid fa-chart-pie text-teal-600 mr-2"></i>สรุปสถานะคำขอยืมทั้งหมดในระบบ</h3>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card-elevated rounded-3xl p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b pb-3">
+                            <h3 class="font-bold text-slate-800"><i class="fa-solid fa-chart-bar text-teal-600 mr-2"></i>สัดส่วนคลังอุปกรณ์แยกตามหมวดหมู่</h3>
+                            <div class="flex gap-2 text-[11px] text-slate-600">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>ว่าง</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>ยืม</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>ซ่อม</span>
+                            </div>
+                        </div>
+                        <div id="analyticsCategoryBars" class="space-y-4"></div>
                     </div>
-                    <div id="analyticsRequestSummary" class="space-y-3.5"></div>
+
+                    <div class="card-elevated rounded-3xl p-5 sm:p-6 space-y-4">
+                        <div class="border-b pb-3">
+                            <h3 class="font-bold text-slate-800"><i class="fa-solid fa-chart-pie text-teal-600 mr-2"></i>สรุปสถานะคำขอยืมทั้งหมดในระบบ</h3>
+                        </div>
+                        <div id="analyticsRequestSummary" class="space-y-3.5"></div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1620,20 +1745,215 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL 14: บันทึกประวัติการบำรุงรักษา / ตรวจเช็กอุปกรณ์ ==================== -->
+    <div id="maintenanceLogModal" onclick="if(event.target===this) closeMaintenanceModal()" class="fixed inset-0 bg-slate-900/55 backdrop-blur-sm hidden items-center justify-center z-50 p-3 sm:p-5 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-amber-100 overflow-hidden animate-soft-in my-8">
+            <div class="h-1.5 bg-gradient-to-r from-amber-400 via-orange-500 to-teal-500"></div>
+            <div class="flex justify-between items-center border-b border-slate-100 px-6 py-4 bg-gradient-to-r from-amber-50/70 to-white">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-2xl bg-amber-500 text-white text-lg flex items-center justify-center shadow-sm">
+                        <i class="fa-solid fa-screwdriver-wrench"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">บันทึกการบำรุงรักษาอุปกรณ์</h3>
+                        <p class="text-xs text-slate-500">เก็บประวัติการตรวจเช็ก เติมออกซิเจน และซ่อมบำรุง</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeMaintenanceModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xl font-bold transition" title="ปิดหน้าต่าง">×</button>
+            </div>
+            <form onsubmit="handleSaveMaintenanceLog(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">เลือกอุปกรณ์ <span class="text-red-500">*</span></label>
+                    <select id="maintEquipId" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none text-sm font-medium"></select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">ประเภทงาน <span class="text-red-500">*</span></label>
+                        <select id="maintLogType" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                            <option value="inspection">ตรวจเช็กสภาพตามรอบ</option>
+                            <option value="oxygen_refill">เติมออกซิเจน / ตรวจเกจ์วัด</option>
+                            <option value="repair">ซ่อมบำรุง / เปลี่ยนอะไหล่</option>
+                            <option value="sanitize">ทำความสะอาด / ฆ่าเชื้อ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">ค่าใช้จ่าย (บาท)</label>
+                        <input type="number" id="maintCost" min="0" step="1" value="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">วันที่ดำเนินการ <span class="text-red-500">*</span></label>
+                        <input type="date" id="maintDate" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">นัดตรวจเช็กครั้งถัดไป</label>
+                        <input type="date" id="maintNextDueDate" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ผลการตรวจ / สถานะหลังดำเนินการ <span class="text-red-500">*</span></label>
+                    <select id="maintResultStatus" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                        <option value="passed">ผ่านการตรวจ / ซ่อมเสร็จพร้อมใช้งาน</option>
+                        <option value="needs_repair">พบชำรุด / รอซ่อมบำรุง</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">รายละเอียดการตรวจเช็ก / อะไหล่ที่เปลี่ยน <span class="text-red-500">*</span></label>
+                    <textarea id="maintDetail" rows="3" required placeholder="เช่น เปลี่ยนยางกันลื่น 4 ขา, เติมก๊าซออกซิเจนเต็มถัง 2,000 PSI, ตรวจสายไฟและรีโมตเตียง..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm"></textarea>
+                </div>
+                <label class="flex items-center gap-2 bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs font-semibold text-teal-900 cursor-pointer">
+                    <input type="checkbox" id="maintUpdateEquipStatus" checked class="w-4 h-4 accent-teal-600 rounded">
+                    <span>อัปเดตสถานะอุปกรณ์ในคลังตามผลตรวจอัตโนมัติ (หากอุปกรณ์ไม่ได้ถูกยืมอยู่)</span>
+                </label>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeMaintenanceModal()" class="px-5 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-sm font-medium">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-semibold shadow-sm">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกประวัติ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 15: รายงานสรุปสถิติประจำเดือน/ปี (พิมพ์ PDF) ==================== -->
+    <div id="periodicReportModal" onclick="if(event.target===this) closePeriodicReportModal()" class="fixed inset-0 bg-slate-900/55 backdrop-blur-sm hidden items-center justify-center z-50 p-3 sm:p-5">
+        <div id="periodicReportCard" class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col overflow-hidden animate-soft-in">
+            <div class="flex justify-between items-center gap-3 border-b border-slate-200 px-5 py-3.5 bg-white shrink-0 no-print">
+                <h3 class="text-base sm:text-lg font-bold text-teal-800 truncate">
+                    <i class="fa-solid fa-file-pdf mr-2 text-rose-600"></i>ตัวอย่างรายงานสรุปผลประจำงวด (พร้อมพิมพ์ PDF)
+                </h3>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="window.print()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i>
+                        <span>สั่งพิมพ์ / บันทึกเป็น PDF</span>
+                    </button>
+                    <button type="button" onclick="closePeriodicReportModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xl font-bold transition" title="ปิดหน้าต่าง">×</button>
+                </div>
+            </div>
+            <div id="periodicReportScrollBody" class="overflow-y-auto flex-1 p-4 sm:p-6 custom-scroll">
+                <div id="periodicReportArea" class="border border-slate-300 rounded-xl p-5 sm:p-7 bg-white space-y-5 text-sm"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 16: ศูนย์ตั้งค่าและแจ้งเตือนผ่าน LINE ==================== -->
+    <div id="lineConfigModal" onclick="if(event.target===this) closeLineConfigModal()" class="fixed inset-0 bg-slate-900/55 backdrop-blur-sm hidden items-center justify-center z-50 p-3 sm:p-5 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-emerald-100 max-h-[92vh] flex flex-col overflow-hidden animate-soft-in my-8">
+            <div class="h-1.5 bg-gradient-to-r from-[#06C755] via-emerald-500 to-teal-500 shrink-0"></div>
+            <div class="flex justify-between items-center border-b border-slate-100 px-6 py-4 bg-gradient-to-r from-emerald-50/70 to-white shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-2xl bg-[#06C755] text-white text-xl flex items-center justify-center shadow-sm">
+                        <i class="fa-brands fa-line"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">ระบบแจ้งเตือนผ่าน LINE (LINE Messaging API)</h3>
+                        <p class="text-xs text-slate-500">ส่งแจ้งเตือนทันทีผ่าน LINE และรองรับ Webhook อัตโนมัติสำหรับ LINE Official Account</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeLineConfigModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xl font-bold transition" title="ปิดหน้าต่าง">×</button>
+            </div>
+            <div class="overflow-y-auto flex-1 p-5 sm:p-6 space-y-5 custom-scroll">
+                <form onsubmit="handleSaveLineSettings(event)" class="space-y-4 bg-slate-50/80 border border-slate-200 rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-bold text-slate-800"><i class="fa-solid fa-plug-circle-bolt text-[#06C755] mr-1.5"></i>ตั้งค่าเชื่อมต่อ LINE Messaging API อัตโนมัติ</span>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 cursor-pointer">
+                            <input type="checkbox" id="lineAutoEnabled" class="w-4 h-4 accent-[#06C755] rounded">
+                            <span>เปิดส่ง Webhook อัตโนมัติ</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Webhook Bridge URL (Google Apps Script / Cloud Function)</label>
+                        <input type="url" id="lineWebhookUrlInput" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-mono">
+                        <p class="text-[11px] text-slate-500 mt-1">ปลอดภัย: ไม่ต้องวาง Channel Access Token ในโค้ดหน้าเว็บ (เก็บ Token ไว้ใน Google Apps Script ของ รพ.สต. เท่านั้น)</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">LINE Official Account ID (ไม่บังคับ เช่น @thaptai-health)</label>
+                        <input type="text" id="lineOaIdInput" placeholder="@your-oa-id (หากไม่ระบุ ระบบจะใช้หน้าต่างแชร์ LINE ปกติ)" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-mono">
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-700">
+                        <label class="flex items-center gap-1.5 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="checkbox" id="lineTrigNew" class="accent-[#06C755]"> คำขอยืมใหม่
+                        </label>
+                        <label class="flex items-center gap-1.5 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="checkbox" id="lineTrigApprove" class="accent-[#06C755]"> อนุมัติยืม
+                        </label>
+                        <label class="flex items-center gap-1.5 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="checkbox" id="lineTrigReturn" class="accent-[#06C755]"> รับคืนอุปกรณ์
+                        </label>
+                        <label class="flex items-center gap-1.5 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="checkbox" id="lineTrigOverdue" class="accent-[#06C755]"> เกินกำหนดคืน
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="toggleLineAppsScriptGuide()" class="text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-xl transition">
+                            <i class="fa-solid fa-code mr-1"></i> ดูโค้ด Google Apps Script สำหรับ LINE OA
+                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="sendTestLineNotification()" class="text-xs font-semibold text-emerald-700 bg-white hover:bg-emerald-50 border border-emerald-300 px-3 py-2 rounded-xl transition">
+                                <i class="fa-solid fa-paper-plane mr-1"></i> ทดสอบส่ง LINE
+                            </button>
+                            <button type="submit" class="text-xs font-semibold bg-[#06C755] hover:bg-[#05b34c] text-white px-4 py-2 rounded-xl shadow-sm transition">
+                                <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกการตั้งค่า
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="lineAppsScriptBox" class="hidden bg-slate-900 text-slate-100 rounded-2xl p-4 space-y-2 text-xs">
+                    <div class="flex justify-between items-center">
+                        <span class="font-semibold text-emerald-300">ตัวอย่างโค้ด Google Apps Script (Deploy เป็น Web App → Anyone)</span>
+                        <button type="button" onclick="copyLineAppsScript()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-semibold">คัดลอกโค้ด</button>
+                    </div>
+                    <pre id="lineAppsScriptPre" class="overflow-x-auto text-[11px] leading-relaxed font-mono text-slate-200 p-2 bg-slate-950/70 rounded-xl"></pre>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-bold text-slate-800"><i class="fa-solid fa-bell text-amber-500 mr-1.5"></i>ส่งแจ้งเตือนผู้ยืมที่กำลังยืม / เกินกำหนดคืนทาง LINE</h4>
+                        <span id="lineActiveQueueCount" class="text-xs font-semibold text-slate-500"></span>
+                    </div>
+                    <div id="lineActiveBorrowersList" class="space-y-2 max-h-48 overflow-y-auto custom-scroll"></div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-bold text-slate-800"><i class="fa-solid fa-clock-rotate-left text-teal-600 mr-1.5"></i>ประวัติการส่งแจ้งเตือน LINE ล่าสุด</h4>
+                        <button type="button" onclick="clearLineLogs()" class="text-[11px] text-rose-600 hover:underline">ล้างประวัติ</button>
+                    </div>
+                    <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b">
+                                    <th class="p-2.5">เวลา</th>
+                                    <th class="p-2.5">เหตุการณ์</th>
+                                    <th class="p-2.5">ข้อความสรุป</th>
+                                    <th class="p-2.5">ช่องทาง</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lineLogTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Firebase Official Compat SDK (Auth + Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
     <!-- Scripts -->
-    <script src="js/seed.js?v=20261211e"></script>
-    <script src="js/db.js?v=20261211e"></script>
-    <script src="js/cloud.js?v=20261211e"></script>
-    <script src="js/notifications.js?v=20261211e"></script>
-    <script src="js/auth.js?v=20261211e"></script>
-    <script src="js/citizen.js?v=20261211e"></script>
-    <script src="js/staff.js?v=20261211e"></script>
-    <script src="js/qr.js?v=20261211e"></script>
-    <script src="js/app.js?v=20261211e"></script>
+    <script src="js/seed.js?v=20261218a"></script>
+    <script src="js/db.js?v=20261218a"></script>
+    <script src="js/cloud.js?v=20261218a"></script>
+    <script src="js/notifications.js?v=20261218a"></script>
+    <script src="js/auth.js?v=20261218a"></script>
+    <script src="js/citizen.js?v=20261218a"></script>
+    <script src="js/staff.js?v=20261218a"></script>
+    <script src="js/qr.js?v=20261218a"></script>
+    <script src="js/extensions.js?v=20261218a"></script>
+    <script src="js/app.js?v=20261218a"></script>
 </body>
 </html>
