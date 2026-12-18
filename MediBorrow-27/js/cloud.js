@@ -161,8 +161,8 @@ function rebuildArraysFromCloudMaps(notifyChanges = true) {
 
     isApplyingCloudSnapshot = true;
     let addedDemo = false;
+    let changed = false;
     try {
-        let changed = false;
 
         if (nextUsers.length > 0 && JSON.stringify(users) !== JSON.stringify(nextUsers)) {
             users = nextUsers;

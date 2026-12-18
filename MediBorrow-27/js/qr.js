@@ -261,7 +261,7 @@ function openScannedEquipmentModal(equipOrParam) {
 
     const pendingReq = requests.find(r => r.equipId === eq.id && r.status === 'pending');
     const activeReq = requests.find(r => r.equipId === eq.id && r.status === 'approved');
-    const isAvailable = eq.status === 'available' && !pendingReq;
+    const isAvailable = eq.status === 'available' && !pendingReq && !activeReq;
     const isMaintenance = eq.status === 'maintenance';
     const isOverdue = activeReq ? isRequestOverdue(activeReq) : false;
 
